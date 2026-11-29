@@ -1,0 +1,58 @@
+version: '3'
+
+vars:
+  GODOT: '{{.GODOT | default "godot"}}'
+  SEEDS: '{{.SEEDS | default "100"}}'
+  DIFFICULTY: '{{.DIFFICULTY | default "advanced"}}'
+  SIM_OUT: '{{.SIM_OUT | default "/tmp/match-clash-sim.json"}}'
+
+tasks:
+  default:
+    desc: 사용 가능한 태스크 목록
+    cmds:
+      - task --list
+    silent: true
+
+  run:
+    desc: 게임 실행
+    cmds:
+      - '{{.GODOT}} --path .'
+
+  editor:
+    desc: Godot 에디터로 프로젝트 열기
+    cmds:
+      - '{{.GODOT}} --editor --path .'
+
+  import:
+    desc: 리소스 임포트 (헤드리스)
+    cmds:
+      - '{{.GODOT}} --headless --path . --import'
+
+  check-load:
+    desc: 모든 스크립트·씬 로드 검사
+    deps: [import]
+    cmds:
+      - '{{.GODOT}} --headless --path . -s tests/check_load_all.gd'
+
+  test:
+    desc: 엔진 규칙 테스트 (24개)
+    cmds:
+      - '{{.GODOT}} --headless --path . -s tests/run_tests.gd'
+
+  smoke:
+    desc: 화면 흐름 스모크 (국가 선택 → 전투 종료)
+    cmds:
+      - '{{.GODOT}} --headless --path . -s tests/smoke_flow.gd'
+
+  sim:
+    desc: 'AI 대 AI 시뮬레이션 (예: task sim SEEDS=200 DIFFICULTY=expert)'
+    cmds:
+      - '{{.GODOT}} --headless --path . -s tools/sim/run_sim.gd -- --seeds {{.SEEDS}} --difficulty {{.DIFFICULTY}} --out {{.SIM_OUT}}'
+      - cat {{.SIM_OUT}}
+
+  ci:
+    desc: 로드 검사 + 테스트 + 스모크
+    cmds:
+      - task: check-load
+      - task: test
+      - task: smoke

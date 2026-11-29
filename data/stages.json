@@ -1,0 +1,19 @@
+{
+  "stages": [
+    {"id": "prologue_1", "order": 1, "name": "골목 연습 경기", "opponent_character_id": "bigmike", "ai_difficulty": "beginner",
+     "dialogue_before": ["국내 예선 첫 경기입니다.", "일단 퍼즐판부터 익혀 봅시다."],
+     "dialogue_after": ["첫 승리! 감 잡았죠?", "다음 상대가 기다리고 있어요."], "unlock_requires": null},
+    {"id": "prologue_2", "order": 2, "name": "동네 시장 대결", "opponent_character_id": "bokssun", "ai_difficulty": "beginner",
+     "dialogue_before": ["시장 한복판이 경기장이네요.", "구경꾼이 꽤 모였습니다."],
+     "dialogue_after": ["박수 소리가 터집니다.", "예선은 이제부터 진짜예요."], "unlock_requires": "prologue_1"},
+    {"id": "prologue_3", "order": 3, "name": "체육관 스파링", "opponent_character_id": "bigmike", "ai_difficulty": "normal",
+     "dialogue_before": ["이번 상대는 만만치 않습니다.", "공격 블록을 조심하세요."],
+     "dialogue_after": ["근육보다 머리였군요!", "예선 절반을 넘겼습니다."], "unlock_requires": "prologue_2"},
+    {"id": "prologue_4", "order": 4, "name": "야시장 접전", "opponent_character_id": "bokssun", "ai_difficulty": "advanced",
+     "dialogue_before": ["연쇄를 노리는 상대입니다.", "에너지 관리를 잊지 마세요."],
+     "dialogue_after": ["아슬아슬한 승부였어요.", "결승 진출입니다!"], "unlock_requires": "prologue_3"},
+    {"id": "prologue_5", "order": 5, "name": "국내 예선 결승", "opponent_character_id": "bigmike", "ai_difficulty": "expert",
+     "dialogue_before": ["국내 예선의 마지막 경기입니다.", "이기면 월드투어 본선 진출!", "모든 걸 쏟아부으세요."],
+     "dialogue_after": ["예선 통과를 축하합니다!", "이제 세계 무대로 향합니다."], "unlock_requires": "prologue_4"}
+  ]
+}

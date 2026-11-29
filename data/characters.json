@@ -1,0 +1,26 @@
+{
+  "characters": [
+    {
+      "id": "bokssun",
+      "name": "복순 이모",
+      "country_id": "kr",
+      "type": "chain",
+      "max_hp": 100,
+      "passive_id": "bokssun_passive",
+      "skill_id": "bokssun_skill",
+      "ultimate_id": "bokssun_ultimate",
+      "lines": ["밥은 먹고 덤비는 거니?", "가게 확장이 걸렸다, 봐주는 거 없다!", "등짝 맞을 준비 됐지?"]
+    },
+    {
+      "id": "bigmike",
+      "name": "빅 마이크",
+      "country_id": "us",
+      "type": "attack",
+      "max_hp": 100,
+      "passive_id": "bigmike_passive",
+      "skill_id": "bigmike_skill",
+      "ultimate_id": "bigmike_ultimate",
+      "lines": ["이거 생방송 중이야!", "구독자 여러분, 이 근육 보셨죠?", "펀치 한 방이면 끝이야!"]
+    }
+  ]
+}

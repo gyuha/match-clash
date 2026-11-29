@@ -1,0 +1,14 @@
+{
+  "items": [
+    {"id": "spicy_ramen", "name": "매운 라면", "description": "3콤보 이상 피해 +4.",
+     "effect": {"type": "combo_damage_bonus", "min_combo": 3, "bonus": 4}},
+    {"id": "protein_shake", "name": "프로틴 셰이크", "description": "공격 블록 피해 +1.",
+     "effect": {"type": "attack_block_damage_bonus", "amount": 1}},
+    {"id": "handheld_console", "name": "휴대용 게임기", "description": "5매치 에너지 +5.",
+     "effect": {"type": "match5_energy_bonus", "amount": 5}},
+    {"id": "giant_pizza", "name": "특대형 피자", "description": "최대 HP +10.",
+     "effect": {"type": "max_hp_bonus", "amount": 10}},
+    {"id": "afternoon_tea", "name": "오후의 홍차", "description": "시작 에너지 +6.",
+     "effect": {"type": "start_energy_bonus", "amount": 6}}
+  ]
+}

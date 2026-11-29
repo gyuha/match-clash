@@ -1,0 +1,22 @@
+{
+  "skills": [
+    {"id": "bokssun_passive", "name": "연쇄 잔소리", "kind": "passive", "cost": 0, "cooldown": 0,
+     "description": "2콤보부터 단계당 추가 피해 +1, 최대 +8.",
+     "effect": {"type": "combo_bonus_per_step", "start_combo": 2, "per_step": 1, "max_bonus": 8}},
+    {"id": "bokssun_skill", "name": "폭풍 잔소리", "kind": "skill", "cost": 10, "cooldown": 1,
+     "description": "상대 에너지를 최대 6 감소.",
+     "effect": {"type": "drain_enemy_energy", "amount": 6}},
+    {"id": "bokssun_ultimate", "name": "등짝 스매싱", "kind": "ultimate", "cost": 25, "cooldown": 2,
+     "description": "인접한 가로 2줄 제거.",
+     "effect": {"type": "clear_rows_adjacent", "rows": 2, "orientation": "horizontal"}},
+    {"id": "bigmike_passive", "name": "펌핑 근육", "kind": "passive", "cost": 0, "cooldown": 0,
+     "description": "공격 블록 제거당 추가 피해 0.5.",
+     "effect": {"type": "attack_block_bonus", "per_block": 0.5}},
+    {"id": "bigmike_skill", "name": "프로틴 파워", "kind": "skill", "cost": 10, "cooldown": 1,
+     "description": "현재 턴 공격 +25%.",
+     "effect": {"type": "attack_buff_turn", "multiplier": 0.25}},
+    {"id": "bigmike_ultimate", "name": "슈퍼 머슬 펀치", "kind": "ultimate", "cost": 25, "cooldown": 2,
+     "description": "상대에게 직접 피해 18.",
+     "effect": {"type": "direct_damage", "amount": 18}}
+  ]
+}

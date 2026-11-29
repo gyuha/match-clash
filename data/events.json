@@ -1,0 +1,31 @@
+{
+  "events": [
+    {
+      "id": "tasting_corner",
+      "name": "시식 코너",
+      "description": "공항 푸드코트에서 시식 코너를 발견했다.",
+      "choices": [
+        {"id": "small", "text": "조금만 맛본다", "results": [{"type": "heal_hp", "amount": 10}]},
+        {"id": "overeat", "text": "배불리 먹는다", "results": [{"type": "heal_hp", "amount": 30}, {"type": "next_battle_start_energy_penalty", "amount": 4}]}
+      ]
+    },
+    {
+      "id": "lost_luggage",
+      "name": "사라진 짐",
+      "description": "수하물 컨베이어에서 내 가방이 보이지 않는다.",
+      "choices": [
+        {"id": "wait", "text": "끝까지 기다린다", "results": [{"type": "lose_hp", "amount": 8}, {"type": "grant_item", "item_id": "spicy_ramen"}]},
+        {"id": "leave", "text": "그냥 떠난다", "results": []}
+      ]
+    },
+    {
+      "id": "street_gym",
+      "name": "길거리 헬스장",
+      "description": "공원에서 야외 운동 기구가 손짓한다.",
+      "choices": [
+        {"id": "train", "text": "열심히 운동한다", "results": [{"type": "max_hp_bonus", "amount": 5}, {"type": "lose_hp", "amount": 10}]},
+        {"id": "rest", "text": "벤치에서 쉰다", "results": [{"type": "heal_hp", "amount": 12}]}
+      ]
+    }
+  ]
+}
