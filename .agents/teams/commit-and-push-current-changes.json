@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "goal": "2D 3Match 퍼즐 게임 - godot",
+  "orchestrator": {
+    "workspace": "Commit and push current changes",
+    "provider": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "roles": [
+    {
+      "name": "engine",
+      "provider": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "folders": [
+        "scripts/core",
+        "scripts/ai"
+      ],
+      "instructions": "Build the pure-GDScript puzzle board and turn-combat engine that don't depend on any scene, following docs/02-combat-system.md and the order in docs/06-development.md: valid swaps, match groups, 4/5/T/L specials, gravity, cascades, reshuffle, HP/shield/energy/status, and a seeded RNG. Also build the AI that searches and scores valid moves at each difficulty level, using only the information and rules the player has and never reading future RNG."
+    },
+    {
+      "name": "game",
+      "provider": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "folders": [
+        "project.godot",
+        "scenes",
+        "scripts/ui",
+        "scripts/flow"
+      ],
+      "instructions": "Own the Godot 4 project setup and all scenes for a portrait mobile layout: the battle screen, board input with an input lock that waits for animations to finish, swap/match/cascade effects and game feel, plus the country select, player select and world-tour flow from docs/04-game-modes.md. Read game state only through the engine's public API and never put rule logic in scenes."
+    },
+    {
+      "name": "content",
+      "provider": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "folders": [
+        "data"
+      ],
+      "instructions": "Write the character, skill, stage, expedition-item and event definitions as Godot Resource or JSON data, based on docs/03-characters.md and docs/04-game-modes.md, starting with the prototype scope of 2 countries, 2 characters and 5 stages. Keep the country choice purely cosmetic and give it no stat differences."
+    },
+    {
+      "name": "art",
+      "provider": "antigravity",
+      "model": "gemini-4-neon",
+      "effort": "medium",
+      "folders": [
+        "assets/art"
+      ],
+      "instructions": "Make original visual assets that follow docs/05-art-direction.md and images/style-reference.png: block symbols that read clearly on mobile, special-block and hit/cascade effects, UI skins, and character portraits and battle sprites. Never copy existing characters, logos or names, and export every asset in a Godot import-ready format at a consistent resolution."
+    },
+    {
+      "name": "qa",
+      "provider": "codex",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "folders": [
+        "tests",
+        "tools/sim"
+      ],
+      "instructions": "Turn the checklist in docs/06-development.md into automated Godot headless tests and run them, covering: no matches on the starting board, invalid swaps that restore the board, damage soft caps at 30/60, special-block combos, and turn locking. Also run AI-vs-AI seeded simulations and report the balance metrics (first-player win rate, match length, one-turn KO frequency)."
+    },
+    {
+      "name": "role",
+      "provider": "claude",
+      "model": "claude-opus-5-5",
+      "folders": [],
+      "instructions": ""
+    }
+  ]
+}
