@@ -3,7 +3,7 @@ extends RefCounted
 ## 8열×7행 퍼즐 보드. 좌표: x=열(0..width-1), y=행(0..height-1), y=0이 위쪽.
 ## 셀은 null(빈칸) 또는 Dictionary:
 ##   {id:int, color:int(-1=무색), special:String, owner:int(-1=없음),
-##    created_turn:int, protected_until:int}
+##    created_turn:int, protected_until:int, locked_until:int(-1=없음)}
 
 const WIDTH := 8
 const HEIGHT := 7
@@ -18,6 +18,7 @@ const LINE_H := "line_h"
 const LINE_V := "line_v"
 const AREA := "area"
 const COLOR_BOMB := "color_bomb"
+const SP_OBSTACLE := "obstacle"  # color = NO_COLOR. 교환·매치 불가, 인접 제거·폭발로만 제거
 
 const MIN_START_MOVES := 5
 const MAX_GEN_ATTEMPTS := 1000
@@ -42,6 +43,7 @@ func make_cell(color: int, special: String = SP_NONE, owner: int = -1, created_t
 		"id": _next_id, "color": color, "special": special, "owner": owner,
 		"created_turn": created_turn,
 		"protected_until": created_turn + 2 if owner >= 0 else -1,
+		"locked_until": -1,
 	}
 	_next_id += 1
 	return cell
@@ -71,7 +73,7 @@ static func create_start(rng: PuzzleRng, w: int = WIDTH, h: int = HEIGHT) -> Boa
 ## 테스트용 명시 레이아웃. rows[y]는 문자열.
 ## 공백 없으면 한 글자 = 한 칸, 공백 있으면 공백 구분 토큰.
 ## 토큰: R B G Y P (일반), 색+h/v/a (예: "Rh" line_h, "Gv" line_v, "Ba" area),
-##       "*" 또는 "C" (color_bomb), "." (빈칸). 특수는 소유자 없음(공용)으로 생성.
+##       "*" 또는 "C" (color_bomb), "#" (장애물), "." (빈칸). 특수는 소유자 없음(공용)으로 생성.
 static func from_rows(rows: Array) -> Board:
 	var parsed: Array = []
 	for row in rows:
@@ -97,6 +99,8 @@ func _parse_token(t: String) -> Variant:
 		return null
 	if t == "*" or t == "C":
 		return make_cell(NO_COLOR, COLOR_BOMB)
+	if t == "#":
+		return make_cell(NO_COLOR, SP_OBSTACLE)
 	var c := COLOR_LETTERS.find(t.substr(0, 1).to_upper())
 	assert(c >= 0, "from_rows: 알 수 없는 토큰 " + t)
 	var sp := SP_NONE
@@ -116,6 +120,8 @@ func to_rows() -> Array:
 				toks.append(".")
 			elif cell.special == COLOR_BOMB:
 				toks.append("*")
+			elif cell.special == SP_OBSTACLE:
+				toks.append("#")
 			else:
 				var t: String = COLOR_LETTERS[cell.color]
 				match cell.special:
@@ -189,6 +195,11 @@ static func is_locked(cell: Variant, turn: int, actor: int) -> bool:
 
 static func is_protected(cell: Variant, turn: int, actor: int) -> bool:
 	return is_fresh(cell, turn) or is_locked(cell, turn, actor)
+
+
+## 잠금 블록(lock_blocks): turn <= locked_until 동안 그 칸을 포함한 교환 불가(행동자 무관). 매치·폭발은 정상.
+static func is_swap_locked(cell: Variant, turn: int) -> bool:
+	return cell != null and int(cell.get("locked_until", -1)) >= turn
 
 
 func can_match(p: Vector2i, turn: int, actor: int) -> bool:
@@ -292,7 +303,7 @@ func _line_at(p: Vector2i, turn: int, actor: int) -> bool:
 
 ## 보드를 변경하지 않고 교환 유효성 판정.
 ## 반환 {valid:bool, reason:String, kind:"match"|"special"|"combo"|""}
-## reason: "out_of_bounds" | "not_adjacent" | "empty" | "protected" | "no_match" | ""
+## reason: "out_of_bounds" | "not_adjacent" | "empty" | "obstacle" | "locked" | "protected" | "no_match" | ""
 func check_swap(a: Vector2i, b: Vector2i, turn: int = 0, actor: int = -1) -> Dictionary:
 	if not in_bounds(a) or not in_bounds(b):
 		return {"valid": false, "reason": "out_of_bounds", "kind": ""}
@@ -302,6 +313,10 @@ func check_swap(a: Vector2i, b: Vector2i, turn: int = 0, actor: int = -1) -> Dic
 	var cb = get_cell(b)
 	if ca == null or cb == null:
 		return {"valid": false, "reason": "empty", "kind": ""}
+	if ca.special == SP_OBSTACLE or cb.special == SP_OBSTACLE:
+		return {"valid": false, "reason": "obstacle", "kind": ""}
+	if is_swap_locked(ca, turn) or is_swap_locked(cb, turn):
+		return {"valid": false, "reason": "locked", "kind": ""}
 	if is_protected(ca, turn, actor) or is_protected(cb, turn, actor):
 		return {"valid": false, "reason": "protected", "kind": ""}
 	var sa: bool = ca.special != SP_NONE
@@ -338,7 +353,7 @@ func find_valid_moves(turn: int = 0, actor: int = -1) -> Array:
 
 # ---------------------------------------------------------------- 재배치
 
-## 일반 블록(특수 아닌 칸)의 위치만 셔플. 특수는 제자리 보존.
+## 일반 블록(특수 아닌 칸)의 위치만 셔플. 특수·장애물은 제자리 보존, 잠금은 블록과 함께 이동.
 ## 결과: 매치 없음 + 유효 수 ≥ 1 (turn/actor 기준).
 ## MAX_SHUFFLE_ATTEMPTS 회 셔플로 실패하면 일반 블록 색을 rng로 재추첨(색 수 보존 포기).
 ## 반환 {moves:[{from,to,id}], recolored:[{pos,color,id}]}

@@ -24,7 +24,7 @@ c1(){
   fi
 }
 
-C2_IDS="start_board_no_matches_200_seeds start_board_min_5_moves invalid_swap_restores_no_turn overlap_groups_no_double_remove special_line_h4 special_line_v4 special_area_tl special_color_5 special_spawn_priority special_protection_window bomb_combos_all bomb_board_edges chain_combo_bonus damage_doc_example_24_19 damage_fury_33_28 damage_softcap_raw80_55 damage_softcap_boundaries_30_60 resource_caps reshuffle_when_no_moves skill_cost_cooldown turn_lock_no_double_action ai_same_info_no_future_rng country_no_stat_diff data_counts_2_2_5"
+C2_IDS="start_board_no_matches_200_seeds start_board_min_5_moves invalid_swap_restores_no_turn overlap_groups_no_double_remove special_line_h4 special_line_v4 special_area_tl special_color_5 special_spawn_priority special_protection_window bomb_combos_all bomb_board_edges chain_combo_bonus damage_doc_example_24_19 damage_fury_33_28 damage_softcap_raw80_55 damage_softcap_boundaries_30_60 resource_caps reshuffle_when_no_moves skill_cost_cooldown turn_lock_no_double_action ai_same_info_no_future_rng country_no_stat_diff data_counts_20_40_5 select_lists_scroll heal_skill_outside_cap heal_skill_max_hp_clamp gain_shield_cap_20 gain_energy_cap_30 seal_blocks_slot_one_turn shield_reflect_40pct_max8 passive_heal_block_bonus passive_guard_block_bonus passive_fury_gain_bonus passive_enemy_energy_reduce ai_never_uses_sealed_slot reflect_ko_no_revive_by_heal"
 c2(){
   [ -f tests/run_tests.gd ] || { fail C2 "tests/run_tests.gd 없음"; return; }
   "$GODOT" --headless --path . -s tests/run_tests.gd >"$OUT/c2.log" 2>&1; local ec=$?

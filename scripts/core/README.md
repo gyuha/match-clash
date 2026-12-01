@@ -12,12 +12,14 @@
 
 - `Vector2i(x, y)`: x = 열 0..7, y = 행 0..6, **y=0이 위쪽**. 낙하는 y 증가 방향.
 - 색(int): `Board.POWER=0`(R 빨강), `GUARD=1`(B 파랑), `VITAL=2`(G 초록), `FURY=3`(Y 노랑), `ENERGY=4`(P 보라), `Board.NO_COLOR=-1`(컬러 폭탄).
-- 특수(String): `"none"`, `"line_h"`, `"line_v"`, `"area"`, `"color_bomb"` (`Board.SP_NONE/LINE_H/LINE_V/AREA/COLOR_BOMB`).
+- 특수(String): `"none"`, `"line_h"`, `"line_v"`, `"area"`, `"color_bomb"`, `"obstacle"` (`Board.SP_NONE/LINE_H/LINE_V/AREA/COLOR_BOMB/SP_OBSTACLE`). 장애물은 `color = NO_COLOR`.
 - 셀: `null`(처리 중 빈칸) 또는
 
 ```gdscript
-{id:int, color:int, special:String, owner:int, created_turn:int, protected_until:int}
+{id:int, color:int, special:String, owner:int, created_turn:int, protected_until:int, locked_until:int}
 ```
+
+`locked_until`은 잠금(lock_blocks) 만료 턴이다. `turn <= locked_until`이면 그 칸을 포함한 교환이 막힌다(행동자 무관). `-1`이면 잠금 없음.
 
 `id`는 보드 안에서 유일한 블록 식별자. 낙하·변환 시 유지되므로 UI가 스프라이트를 추적할 수 있다. 특수로 변환된 칸은 원래 블록 id를 유지한다. `owner=-1`이면 보호 없음.
 
@@ -51,6 +53,7 @@ static is_adjacent(a, b) -> bool
 static is_fresh(cell, turn) -> bool            # 생성 턴
 static is_locked(cell, turn, actor) -> bool    # 다음 상대 턴
 static is_protected(cell, turn, actor) -> bool # fresh or locked
+static is_swap_locked(cell, turn) -> bool      # turn <= locked_until (lock_blocks 잠금)
 can_match(p, turn, actor) -> bool
 
 find_matches(turn := 0, actor := -1) -> Array  # [{color, cells, h_runs, v_runs}]
@@ -67,17 +70,19 @@ reshuffle(rng, turn := 0, actor := -1) -> Dictionary     # {moves:[{from,to,id}]
 | `R B G Y P` | 일반 블록 |
 | `Rh` / `Gv` / `Ba` | 해당 색의 line_h / line_v / area |
 | `*` 또는 `C` | color_bomb |
+| `#` | 장애물 |
 | `.` | 빈칸 |
 
 `from_rows`로 만든 특수는 소유자가 없는 공용 블록이다. 보호 상태 시나리오는 `place_special(p, sp, color, owner, created_turn)`로 만든다. 보드 크기는 행 수와 행 길이에서 정해지며 8×7이 아니어도 된다.
 
-`check_swap`의 `reason`: `"out_of_bounds" | "not_adjacent" | "empty" | "protected" | "no_match" | ""`. `kind`: `"match"`(일반끼리), `"special"`(특수+일반), `"combo"`(특수+특수).
+`check_swap`의 `reason`: `"out_of_bounds" | "not_adjacent" | "empty" | "obstacle" | "locked" | "protected" | "no_match" | ""`. 판정 순서도 이와 같다. `kind`: `"match"`(일반끼리), `"special"`(특수+일반), `"combo"`(특수+특수).
 
 ## PuzzleResolver
 
 ```gdscript
 static resolve_swap(board, a: Vector2i, b: Vector2i, rng, turn: int, actor: int) -> Dictionary
 static resolve_removal(board, positions: Array, rng, turn, actor, from_skill := true) -> Dictionary
+static resolve_matches(board, rng, turn, actor, from_skill := true) -> Dictionary   # 보드에 이미 생긴 매치만 연쇄 해석
 static ensure_playable(board, rng, turn, actor) -> Dictionary   # {reshuffled, event}
 static effect_cells(board, special, pos) -> Array               # 단일 특수의 폭발 범위
 const MAX_CHAIN := 50
@@ -85,6 +90,7 @@ const MAX_CHAIN := 50
 
 - `resolve_swap`: **a의 블록을 b로 드래그**한 것으로 본다. 이동 블록의 최종 위치는 b, 교환 상대의 최종 위치는 a. 무효면 보드와 rng를 건드리지 않고 `valid=false`, `reason`만 채워 반환한다. 턴 소비 여부는 전투 엔진이 판단한다.
 - `resolve_removal`: 스킬 등의 지정 칸 제거. 보드 밖 좌표는 무시한다. 범위 안의 특수는 간접 폭발로 발동한다. `totals.from_skill = true`.
+- `resolve_matches`: 스킬이 블록 색을 바꾼 뒤(convert_blocks) 생긴 매치를 1단계부터 연쇄까지 해석한다. 매치가 없으면 이벤트 없이 `chain = 0`인 빈 집계를 반환한다. 생성되는 특수의 위치는 이동 블록이 없으므로 T/L 교차점 → 그룹 중앙 순이다.
 - `ensure_playable`: 턴 시작 시 호출한다. 해당 `turn/actor` 기준 유효 수가 없으면 재배치한다.
 - `turn`은 전역 턴 번호(행동마다 +1), `actor`는 행동자 id(0, 1 등 ≥ 0).
 
@@ -125,6 +131,7 @@ flowchart TD
     specials_removed: int, specials_created: int, specials_triggered: int,
     chain: int,                          # 최종 Chain (1단계 = 1)
     chain_capped: bool, from_skill: bool,
+    obstacles_cleared: int,              # 제거된 장애물 수 (n·색·무색·특수 집계에 넣지 않음)
   }
 }
 ```
@@ -138,7 +145,7 @@ flowchart TD
 | `match_groups` | `groups:[{color, cells:[Vector2i], special}]` — `special`은 이 그룹이 만드는 특수 |
 | `special_triggered` | `pos, special, color, by, cells` — `by`: `swap`/`combo`/`match`/`explosion`/`skill`. 조합은 `special`이 `"line+line"`, `"line+area"`, `"area+area"`, `"color+line"`, `"color+area"`, `"color+color"`. 스킬 제거는 `pos=(-1,-1)`, `special="skill"` |
 | `special_created` | `pos, special, color, owner, id` |
-| `removed` | `cells:[{pos, color, special, id}]` — 한 단계의 중복 없는 제거 목록 |
+| `removed` | `cells:[{pos, color, special, id}]` — 한 단계의 중복 없는 제거 목록. 장애물도 `special="obstacle"`, `color=-1`로 들어간다 |
 | `fall` | `moves:[{from, to, id}]` |
 | `refill` | `spawns:[{pos, color, id, from_y}]` — `from_y`는 애니메이션 시작용 가상 행(음수) |
 | `reshuffle` | `moves:[{from,to,id}], recolored:[{pos,color,id}]` (`ensure_playable`의 `event`) |
@@ -157,6 +164,8 @@ flowchart TD
   - fresh(`turn == created_turn`): 매치 대상이 아니며 폭발에도 제거·발동되지 않고 남는다.
   - locked(`created_turn < turn < protected_until` 이고 `actor != owner`): 직접 교환과 일반 매치 대상이 아니다. 간접 폭발로는 발동한다.
   - 생성자가 다시 행동하는 턴(`actor == owner`, `turn > created_turn`)이나 `protected_until` 이후에는 공용이 된다.
+- **잠금**: `locked_until >= turn`인 칸은 교환할 수 없고(`reason "locked"`), 유효 수 탐색에서도 빠진다. 매치·폭발·낙하는 일반 블록과 같다.
+- **장애물**: 교환할 수 없고(`reason "obstacle"`), 무색이라 매치되지 않는다. 같은 단계에서 제거되는 칸(매치·폭발·스킬 제거, 특수로 변환되어 남는 칸은 제외)과 상하좌우로 인접하면 함께 제거된다. 폭발·스킬 범위 안에 있으면 직접 제거되며, 특수처럼 발동하지는 않는다. 장애물끼리는 인접 제거가 전파되지 않는다. 제거된 장애물은 `obstacles_cleared`에만 센다. 낙하는 일반 블록과 같다.
 - **낙하/리필**: 열별로 아래로 압축한다. 리필 rng 소비 순서는 열 왼쪽→오른쪽, 열 안에서 위(y=0)→아래다. `queue_colors`로 리필 색을 이 순서대로 주입할 수 있다.
 
 ## 임시 결정 (기획 미결 항목에 대해 이 엔진이 정한 규칙)
@@ -171,10 +180,10 @@ flowchart TD
 8. **컬러+라인/범위 변환 대상**: 그 색의 **일반** 블록만 변환한다. 이미 특수인 같은 색 블록은 자기 효과로 발동한다(fresh는 제외). 변환된 블록은 소유자 없음이고 `specials_removed`에 포함된다.
 9. **조합 중심**: 이동 블록 최종 위치 b.
 10. **특수 교환 + 일반 매치 동시 발생**: 같은 1단계에서 함께 처리한다.
-11. **재배치**: 특수는 제자리에 두고 일반 블록 위치만 셔플한다. 200회 실패하면 일반 블록 색을 rng로 재추첨한다(최대 200회 더). 조건은 매치 없음과 해당 turn/actor 기준 유효 수 ≥ 1. 진행 중 재배치는 유효 수 1개만 보장한다(시작판만 ≥ 5).
+11. **재배치**: 특수와 장애물은 제자리에 두고 일반 블록 위치만 셔플한다. 잠금은 블록에 붙어 있어 블록과 함께 옮겨지고 만료 턴도 유지된다. 200회 실패하면 일반 블록 색을 rng로 재추첨한다(최대 200회 더). 조건은 매치 없음과 해당 turn/actor 기준 유효 수 ≥ 1. 진행 중 재배치는 유효 수 1개만 보장한다(시작판만 ≥ 5).
 12. **시작판**: 왼쪽 2칸·위 2칸과 3매치가 되는 색을 빼고 균등 추첨한다. 유효 교환 < 5이면 같은 rng로 다시 생성한다(시작판은 20% 균등 분포가 아니다).
 13. **스킬 제거 Chain**: `resolve_removal`도 1단계를 Chain 1로 센다. 교환 연쇄와 합산할지는 전투 엔진이 정한다.
-14. **N 집계**: 단계마다 제거된 모든 블록(특수, 무색 컬러 폭탄 포함)을 센다. 특수로 변환되어 남은 칸은 세지 않는다.
+14. **N 집계**: 단계마다 제거된 모든 블록(특수, 무색 컬러 폭탄 포함)을 센다. 특수로 변환되어 남은 칸과 장애물은 세지 않는다.
 
 ---
 
@@ -201,6 +210,7 @@ compute({n, r, chain, passive_bonus, item_bonus, skill_damage, attack_buff, fury
 combo_step_bonus(chain, start_combo, per_step, max_bonus) -> float
 shield_gain(current, guard_blocks) / heal_amount(hp, max_hp, vital_blocks)
 energy_after(energy, gain) / fury_after(fury, gain)
+reflect_damage(absorbed, ratio, max) -> int  # clamp(floor(absorbed × ratio), 0, max)
 ```
 
 상수: `MAX_SHIELD=20`, `MAX_ENERGY=30`, `MAX_FURY=10`, `HEAL_CAP_PER_TURN=15`, `FURY_MULTIPLIER=1.5`, `ENERGY_PER_BLOCK=2`.
@@ -249,8 +259,9 @@ start_events: Dictionary        # 생성 직후 첫 턴 시작 이벤트 {board_
 | `invalid_swap` | 무효 교환. `reason`은 Board.check_swap의 reason. 보드 복원, 턴 미소비, 이미 쓴 스킬의 효과와 비용은 유지 |
 | `skill_already_used` | 이번 턴에 이미 스킬 사용 |
 | `not_enough_energy` / `cooldown` | 에너지 부족 / 쿨다운 중 |
-| `invalid_target` | clear_rows_adjacent의 `target.index`가 없거나 범위 밖 |
+| `invalid_target` | clear_rows_adjacent / clear_area의 `target.index`가 없거나 범위 밖. 에너지·쿨다운 불변 |
 | `unknown_skill` | slot 오류 |
+| `skill_sealed` | 상대의 seal_enemy_skill로 봉인된 슬롯. 에너지·쿨다운 불변 (`Battle.ERR_SKILL_SEALED`) |
 
 ### 턴 흐름
 
@@ -282,21 +293,34 @@ flowchart TD
 | `skill` | `actor, slot, skill_id, name, effect, cost, energy` |
 | `attack_buff` | `actor, value` (이번 턴 누적 attack_buff) |
 | `skill_damage_pending` | `actor, amount` (direct_damage는 교환 정산 때 적용) |
+| `seal` | `actor`(봉인한 쪽), `target, slot, turns` (seal_enemy_skill, 이후 남은 턴은 public state `sealed`) |
+| `reflect` | `actor`(반사한 쪽), `target`(공격자), `amount, target_hp` — `damage` 바로 뒤 |
 | `combo` | `actor, chain, label, bonus` |
 | `damage` | `actor, target, n, r, chain, base, passive_bonus, item_bonus, skill_damage, attack_buff, fury_active, raw, soft, final, absorbed, hp_damage, target_hp, target_shield` |
-| `shield` / `heal` / `energy` / `fury` | `actor, delta, value` (`fury`는 `ready`도 포함) |
+| `shield` / `heal` / `energy` / `fury` | `actor, delta, value` (`fury`는 `ready`도 포함). 스킬 heal_hp·gain_shield·gain_energy·shield_reflect도 `skill` 이벤트 뒤에 같은 형식으로 낸다 |
 | `fury_spent` | `actor` |
 | `shield_expired` | `actor, amount, value` |
 | `turn_end` | `actor, turn` |
 | `battle_end` | `winner(-1 무승부), reason("ko"/"round_limit"/"draw")` |
 
 `board_events`는 PuzzleResolver 이벤트를 그대로 이어 붙인 것이다(스킬 제거 → 교환 해석 → 다음 턴 재배치 순).
+보드 효과 스킬은 아래 이벤트를 먼저 내고(모두 `chain = 0`), 이어서 필요하면 PuzzleResolver 해석 이벤트와 `reshuffle`을 낸다.
+
+| type | 필드 | 내는 효과 |
+|---|---|---|
+| `blocks_converted` | `cells:[{pos, id, from_color, color, special:"none"}]` | convert_blocks. 뒤에 `resolve_matches` 이벤트(매치가 있을 때만) |
+| `special_created` | `pos, special, color, owner, id` (PuzzleResolver와 같은 형식) | spawn_special, 생성 칸마다 1개 |
+| `blocks_locked` | `cells:[{pos, id, locked_until}]` | lock_blocks |
+| `obstacles_placed` | `cells:[{pos, id, color:-1, special:"obstacle"}]` | place_obstacles |
+
+clear_area는 clear_rows_adjacent처럼 `resolve_removal` 이벤트(`special_triggered` `special="skill"`부터)만 낸다.
 
 ### get_public_state()
 
 ```gdscript
 {board: Board(복사본), sides: [{character_id, hp, max_hp, shield, shields:[{amount, expires_turn}],
-  energy, fury, fury_ready, cooldowns:{skill, ultimate}, skill_ids:{skill, ultimate}}],
+  energy, fury, fury_ready, cooldowns:{skill, ultimate}, skill_ids:{skill, ultimate},
+  sealed:{slot: 남은 자기 턴 수}}],
  current_actor, turn, round, max_rounds, phase: String, over, winner, end_reason, skill_used_this_turn}
 ```
 
@@ -306,10 +330,24 @@ flowchart TD
 |---|---|
 | `combo_bonus_per_step` (패시브) | `passive_bonus += min((Chain-start_combo+1)*per_step, max_bonus)` (Chain ≥ start_combo일 때) |
 | `attack_block_bonus` (패시브) | `passive_bonus += R * per_block` (소수 유지) |
+| `heal_block_bonus` (패시브) | 회복 블록 수 `G + int(G * per_block)`를 블록 회복으로 계산(턴당 상한 15 안) |
+| `guard_block_bonus` (패시브) | 보호막 블록 수 `B + int(B * per_block)`로 보호막 획득(총량 20) |
+| `fury_gain_bonus` (패시브) | 투지 블록 수 `Y + int(Y * per_block)`로 투지 획득(최대 10) |
+| `enemy_energy_gain_reduce` (패시브) | 상대 교환 정산의 에너지 획득을 `max(0, 획득 - amount)`로 줄임 |
 | `drain_enemy_energy` | 상대 에너지 `-min(amount, 현재)`, 즉시 적용 |
 | `clear_rows_adjacent` | `target.index`부터 rows줄 제거. 경계에서는 안쪽으로 밀어 rows줄을 유지. `PuzzleResolver.resolve_removal`로 연쇄까지 즉시 해석 |
+| `clear_area` | `target.index`(= y×width+x) 칸 중심 size×size(기본 3) 제거. 경계에서는 안쪽으로 밀어 크기 유지. `resolve_removal`로 연쇄까지 즉시 해석 |
+| `convert_blocks` | 무작위 일반 블록 count개(이미 `to_color`인 블록 제외)의 색을 `to_color`(`"R"/"B"/"G"/"Y"/"P"`)로 바꾸고(id·잠금 유지) `resolve_matches`로 매치·연쇄 해석 |
+| `spawn_special` | 무작위 일반 블록 count개를 `special`(line_h/line_v/area/color_bomb)로 바꿈(`place_special`, id 유지, 색은 원래 색, color_bomb은 무색). `owner = actor`, `created_turn = turn` → 기존 보호 규칙(생성 턴 fresh, 상대 다음 턴 교환·일반 매치 불가) |
+| `lock_blocks` | 무작위 일반 블록 count개에 `locked_until = max(기존, turn + 2×turns - 1)` → 상대의 다음 turns개 자기 턴 동안 교환 불가 |
+| `place_obstacles` | 무작위 일반 블록 count개를 장애물(무색, id 유지)로 바꿈 |
 | `attack_buff_turn` | 이번 턴 `attack_buff += multiplier` |
 | `direct_damage` | 이번 턴 `skill_damage += amount`. 교환 정산 때 raw에 들어가 보호막으로 흡수됨 |
+| `heal_hp` | 즉시 HP `+amount`, 최대 HP 이하. 블록 회복의 턴당 상한 15와 별개 |
+| `gain_shield` | 즉시 보호막 `+amount`(총량 20, 일반 보호막과 같은 만료 `turn+2`) |
+| `gain_energy` | 즉시 에너지 `+amount`(최대 30, 비용 차감 후 기준) |
+| `seal_enemy_skill` | 상대 `sealed[slot] = max(기존, turns)`. 상대 자기 턴 종료마다 1 감소, 0이면 해제. 봉인 중 그 슬롯 사용은 `skill_sealed` |
+| `shield_reflect` | 즉시 보호막 `+shield`(gain_shield와 같음) + 다음 상대 턴 동안 반사 상태 `{ratio, max}`. 상대 교환 정산에서 흡수량 > 0이면 `reflect_damage(흡수량, ratio, max)`를 공격자 HP에 직접 |
 | 아이템 `combo_damage_bonus` | Chain ≥ min_combo이면 `item_bonus += bonus` |
 | 아이템 `attack_block_damage_bonus` | `item_bonus += R * amount` |
 | 아이템 `match5_energy_bonus` | 이번 턴 생성된 컬러 폭탄 1개당 에너지 +amount |
@@ -324,8 +362,14 @@ flowchart TD
 5. **쿨다운**: 사용 시 `cooldown`으로 설정하고, 그 스킬을 쓰지 않은 자신의 턴이 끝날 때마다 1씩 줄인다. 일반 스킬(1)은 다음 자신의 턴 1회, 필살기(2)는 2회 사용 불가다. 사용한 턴에는 줄이지 않는다.
 6. **투지 발동 순서**: 턴 시작 시 투지가 10이면 이번 턴은 `fury_active`. 정산할 때 ×1.5를 적용하고 투지를 0으로 만든 **뒤** 이번 턴 FURY 획득분을 더한다. 스킬만 쓰면 소비하지 않는다(교환 정산 때만 소비).
 7. **보호막 만료**: 획득분마다 `expires_turn = 획득 turn + 2`를 기록하고 자신의 TURN_END에 `expires_turn <= turn`인 것을 제거한다(다음 자신의 턴 종료까지 유지). 흡수는 먼저 얻은 것부터 한다. 총량 상한 20을 넘는 획득분은 소멸한다.
-8. **회복 상한**: VITAL 블록 회복은 스킬 제거분을 포함해 턴당 15, 최대 HP 초과분은 소멸한다(현재 회복 스킬이 없어 스킬 회복과의 관계는 미적용).
-9. **정산 순서**: 상대 피해를 먼저 적용한 뒤 자신의 보호막, 회복, 에너지, 투지를 반영한다. 반사가 없으므로 한 정산에서 쓰러질 수 있는 쪽은 상대뿐이다.
-10. **스킬 후 막힌 판**: clear_rows로 유효 수가 0이 되면 즉시 재배치한다(`board_events`에 `reshuffle`).
+8. **회복 상한**: VITAL 블록 회복은 스킬 제거분과 heal_block_bonus를 포함해 턴당 15, 최대 HP 초과분은 소멸한다. 스킬 회복(heal_hp)은 이 상한 밖에서 따로 더하고 최대 HP만 넘지 않는다(예: heal_hp 15 + 초록 6개 = 21).
+9. **정산 순서**: 상대 피해 → 반사 → 자신의 보호막, 회복, 에너지, 투지 순이다. 반사 피해는 공격자의 보호막을 거치지 않고 HP에 바로 들어가며 다시 반사되지 않는다. 승패는 상대 HP 0을 먼저 본다(둘 다 0이면 공격자 KO 승). 상대가 살아 있고 반사로 공격자만 0이 되면 상대의 KO 승이다.
+10. **스킬 후 막힌 판**: 보드 효과 스킬(`Battle.BOARD_EFFECTS`: clear_rows_adjacent, clear_area, convert_blocks, spawn_special, lock_blocks, place_obstacles) 뒤 사용자 기준 유효 수가 0이면 즉시 재배치한다(`board_events`에 `reshuffle`).
 11. **처리 중 재진입**: 해석은 동기 처리다. `_busy` 플래그나 WAIT_INPUT이 아닌 phase에서 들어온 입력은 `busy`로 거부한다.
 12. **시간 초과 자동 행동**은 구현하지 않았다(Battle 밖 플로우/AI 담당 범위로 봄).
+13. **반사 지속**: shield_reflect를 쓴 쪽의 반사 상태는 상대의 다음 한 턴 종료 시 사라진다. 그 턴의 교환 정산 한 번에만 적용된다. 흡수량은 반사 보호막뿐 아니라 그 시점의 보호막 전체 흡수량이다.
+14. **블록 보너스 패시브 소수**: `per_block`이 소수면 보너스 블록 수는 `int()`로 버린다(현재 데이터는 정수만).
+15. **에너지 감소 패시브 범위**: enemy_energy_gain_reduce는 상대의 교환 정산 에너지(블록 + 아이템 보너스)만 줄인다. 상대의 gain_energy 스킬은 줄이지 않는다.
+16. **보드 효과 대상 선택**: "무작위 일반 블록"은 특수·장애물이 아닌 칸이다(잠긴 블록 포함). 행 우선 순서로 후보를 모은 뒤 전투 RNG(`_rng.randi_range`)로 하나씩 뽑아 빼므로 같은 시드·같은 보드면 같은 칸이 나온다. 후보가 count보다 적으면 있는 만큼만 적용한다. 대상 선택 UI는 없다.
+17. **보드 효과 스킬 집계**: convert_blocks로 생긴 매치와 clear_area 제거는 clear_rows_adjacent와 같이 스킬 집계(`skill_totals`)에 들어간다. N·R·색별 제거·Chain에 합산하고, ENERGY 블록은 에너지를 주지 않는다(임시 결정 3). 매치가 없으면 Chain 0이다. spawn_special로 만든 컬러 폭탄은 5매치가 아니므로 `match5_energy_bonus`에 세지 않는다.
+18. **잠금 시작 시점**: `locked_until`만 있고 시작 턴이 없으므로 잠금은 건 턴(사용자의 남은 교환)부터 적용되고, turns ≥ 2면 그 사이 사용자 자신의 턴에도 적용된다(`is_swap_locked`는 행동자 무관). 이미 잠긴 블록에 다시 걸면 더 늦은 만료 턴을 쓴다.

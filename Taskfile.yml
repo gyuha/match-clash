@@ -35,7 +35,7 @@ tasks:
       - '{{.GODOT}} --headless --path . -s tests/check_load_all.gd'
 
   test:
-    desc: 엔진 규칙 테스트 (24개)
+    desc: 엔진 규칙 테스트 (25개)
     cmds:
       - '{{.GODOT}} --headless --path . -s tests/run_tests.gd'
 
@@ -49,6 +49,12 @@ tasks:
     cmds:
       - '{{.GODOT}} --headless --path . -s tools/sim/run_sim.gd -- --seeds {{.SEEDS}} --difficulty {{.DIFFICULTY}} --out {{.SIM_OUT}}'
       - cat {{.SIM_OUT}}
+
+  sim-rr:
+    desc: '리그전 시뮬레이션 — 모든 선수 순서쌍 1판씩, 선공 교대 (예: task sim-rr DIFFICULTY=expert)'
+    cmds:
+      - '{{.GODOT}} --headless --path . -s tools/sim/run_sim.gd -- --round-robin --difficulty {{.DIFFICULTY}} --out /tmp/match-clash-sim-rr.json'
+      - cat /tmp/match-clash-sim-rr.json
 
   ci:
     desc: 로드 검사 + 테스트 + 스모크

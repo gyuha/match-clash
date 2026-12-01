@@ -56,6 +56,15 @@ static func resolve_removal(board: Board, positions: Array, rng: PuzzleRng, turn
 	return result
 
 
+## 스킬이 블록을 바꾼 뒤(convert_blocks 등) 생긴 매치를 연쇄까지 해석. 매치가 없으면 이벤트 없이 chain 0.
+static func resolve_matches(board: Board, rng: PuzzleRng, turn: int, actor: int, from_skill: bool = true) -> Dictionary:
+	var result := _new_result(from_skill)
+	result.valid = true
+	if board.has_match(turn, actor):
+		_run(board, rng, turn, actor, {"triggers": [], "consumed": [], "moved": null, "partner": null}, result)
+	return result
+
+
 ## 턴 시작 시 호출: 유효 수가 없으면 재배치. 반환 {reshuffled:bool, event:Dictionary}
 static func ensure_playable(board: Board, rng: PuzzleRng, turn: int, actor: int) -> Dictionary:
 	if not board.find_valid_moves(turn, actor).is_empty():
@@ -183,6 +192,7 @@ static func _new_result(from_skill: bool) -> Dictionary:
 			"n": 0, "r": 0,
 			"specials_removed": 0, "specials_created": 0, "specials_triggered": 0,
 			"chain": 0, "chain_capped": false, "from_skill": from_skill,
+			"obstacles_cleared": 0,
 		},
 	}
 
@@ -264,9 +274,16 @@ static func _stage(board: Board, rng: PuzzleRng, turn: int, actor: int, chain: i
 			if c == null or Board.is_fresh(c, turn):
 				continue  # 생성 턴 특수: 폭발에 제거·발동되지 않음
 			remove[p] = true
-			if c.special != Board.SP_NONE and not triggered.has(p):
+			if c.special != Board.SP_NONE and c.special != Board.SP_OBSTACLE and not triggered.has(p):
 				triggered[p] = true
 				queue.append({"pos": p, "special": c.special, "color": c.color, "by": "explosion"})
+	# 장애물: 이 단계에서 제거되는 칸과 상하좌우로 인접하면 함께 제거 (장애물끼리는 전파 안 함)
+	for p in remove.keys():
+		if creation_pos.has(p) or board.special_at(p) == Board.SP_OBSTACLE or board.get_cell(p) == null:
+			continue
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if board.special_at(p + d) == Board.SP_OBSTACLE:
+				remove[p + d] = true
 
 	# 3) 특수 생성 (변환된 칸은 제거 수 제외, 블록 id 유지)
 	for cr in creations:
@@ -287,6 +304,10 @@ static func _stage(board: Board, rng: PuzzleRng, turn: int, actor: int, chain: i
 		if c == null:
 			continue
 		removed.append({"pos": p, "color": c.color, "special": c.special, "id": c.id})
+		board.set_cell(p, null)
+		if c.special == Board.SP_OBSTACLE:
+			totals.obstacles_cleared += 1  # N·색 집계 제외
+			continue
 		totals.n += 1
 		if c.color >= 0:
 			totals.removed_by_color[c.color] += 1
@@ -294,7 +315,6 @@ static func _stage(board: Board, rng: PuzzleRng, turn: int, actor: int, chain: i
 			totals.colorless_removed += 1
 		if c.special != Board.SP_NONE:
 			totals.specials_removed += 1
-		board.set_cell(p, null)
 	totals.r = totals.removed_by_color[Board.POWER]
 	_emit(result, {"type": "removed", "chain": chain, "cells": removed})
 

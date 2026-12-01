@@ -1,18 +1,27 @@
 class_name BoardView
 extends Control
-## 보드 표시/입력. 엔진 이벤트를 Tween으로 재생만 하고 규칙은 계산하지 않는다.
+## 보드 표시/입력 (Concept A-v2 에디토리얼 매트 라운드 타일 적용).
+## 엔진 이벤트를 Tween으로 재생만 하고 규칙은 계산하지 않는다.
 ## 재생이 끝나면 sync_board()로 엔진이 준 최종 보드에 맞춰 스냅한다.
 
 signal swap_requested(a: Vector2i, b: Vector2i)
 signal cell_tapped(pos: Vector2i)
 
-const COLORS := [Color(0.85, 0.30, 0.28), Color(0.25, 0.48, 0.85), Color(0.25, 0.68, 0.38),
-		Color(0.90, 0.75, 0.20), Color(0.62, 0.35, 0.78)]
-const LETTERS := ["A", "G", "V", "F", "E"]  # 공격 방어 회복 투지 에너지
-const SUFFIX := {"none": "", "line_h": "-", "line_v": "|", "area": "+", "color_bomb": ""}
-const T_SWAP := 0.15
+const TILE_PATHS := [
+	"res://images/ui/tiles/tile_0_red.png",
+	"res://images/ui/tiles/tile_1_blue.png",
+	"res://images/ui/tiles/tile_2_green.png",
+	"res://images/ui/tiles/tile_3_yellow.png",
+	"res://images/ui/tiles/tile_4_purple.png",
+]
+const COLOR_BOMB_PATH := "res://images/ui/tiles/tile_color_bomb.png"
+const OBSTACLE_PATH := "res://images/ui/tiles/tile_obstacle.png"
+const SPECIAL_GLYPHS := {"none": "", "line_h": "↔", "line_v": "↕", "area": "✸", "color_bomb": ""}
+const T_SWAP := 0.14
 const T_REMOVE := 0.18
-const T_FALL := 0.2
+const T_FALL := 0.20
+const T_PULSE := 0.22
+const LOCK_BORDER := Color("#38BDF8")
 
 var input_enabled := false
 ## true면 탭이 교환 선택 대신 cell_tapped만 방출(스킬 대상 줄 선택용).
@@ -21,12 +30,16 @@ var cols := 8
 var rows := 7
 var cell := 80.0
 
+var _tile_textures: Array = []
+var _color_bomb_tex: Texture2D
+var _obstacle_tex: Texture2D
 var _grid: Array = []
 var _selected := Vector2i(-1, -1)
 var _press := Vector2i(-1, -1)
 var _press_pos := Vector2.ZERO
 var _dragged := false
-var _marker: ColorRect
+var _marker: Panel
+var _turn := 0  # 마지막 sync_board의 턴. 잠금 남은 턴 표시용
 
 
 func setup(c: int, r: int, cell_size: float) -> void:
@@ -36,10 +49,37 @@ func setup(c: int, r: int, cell_size: float) -> void:
 	size = Vector2(c, r) * cell
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	UiUtil.rect(self, Vector2.ZERO, size, Color(0.10, 0.12, 0.18))
-	_marker = UiUtil.rect(self, Vector2.ZERO, Vector2(cell, cell), Color(1, 1, 1, 0.35))
+
+	_tile_textures.clear()
+	for p in TILE_PATHS:
+		_tile_textures.append(EditorialUi.load_tex(p))
+	_color_bomb_tex = EditorialUi.load_tex(COLOR_BOMB_PATH)
+	_obstacle_tex = EditorialUi.load_tex(OBSTACLE_PATH)
+
+	# 딥 차콜 체커보드 슬롯 배경
+	var bg := Control.new()
+	add_child(bg)
+	bg.size = size
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for y in rows:
+		for x in cols:
+			var slot := ColorRect.new()
+			bg.add_child(slot)
+			slot.position = Vector2(x * cell + 2, y * cell + 2)
+			slot.size = Vector2(cell - 4, cell - 4)
+			slot.color = Color("#1A1E29") if ((x + y) % 2 == 0) else Color("#151822")
+			slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# 선택 하이라이트 마커 (골드 외곽선)
+	_marker = Panel.new()
+	add_child(_marker)
+	_marker.size = Vector2(cell, cell)
+	_marker.add_theme_stylebox_override("panel",
+			EditorialUi.make_flat_style(Color(1, 0.9, 0.2, 0.22), EditorialUi.GOLD_BRIGHT, 4, 12))
 	_marker.visible = false
 	_marker.z_index = 10
+	_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 	_grid = []
 	for x in cols:
 		var col: Array = []
@@ -58,42 +98,109 @@ func _cell_at(local: Vector2) -> Vector2i:
 	return p
 
 
-func _make_node(id: int, color: int, special: String, locked: bool) -> Control:
+func _make_node(id: int, color: int, special: String, locked: bool, lock_left := 0) -> Control:
 	var n := Control.new()
 	add_child(n)
 	n.size = Vector2(cell, cell)
-	n.pivot_offset = n.size / 2
+	n.pivot_offset = n.size / 2.0
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var border := UiUtil.rect(n, Vector2.ZERO, n.size, Color.BLACK)
-	border.name = "border"
-	var fill := UiUtil.rect(n, Vector2(3, 3), n.size - Vector2(6, 6), Color.WHITE)
-	fill.name = "fill"
-	var txt := UiUtil.label(n, "", Vector2.ZERO, n.size, int(cell * 0.45))
-	txt.name = "txt"
-	txt.add_theme_color_override("font_outline_color", Color.BLACK)
-	txt.add_theme_constant_override("outline_size", 4)
-	var lock := UiUtil.label(n, "L", Vector2(cell * 0.62, 2), Vector2(cell * 0.36, cell * 0.36),
-			int(cell * 0.28), Color(1, 0.9, 0.3))
-	lock.name = "lock"
+
+	var tex_rect := TextureRect.new()
+	n.add_child(tex_rect)
+	tex_rect.name = "tex"
+	tex_rect.position = Vector2(2, 2)
+	tex_rect.size = n.size - Vector2(4, 4)
+	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var rim := Panel.new()
+	n.add_child(rim)
+	rim.name = "rim"
+	rim.position = Vector2(2, 2)
+	rim.size = n.size - Vector2(4, 4)
+	rim.visible = false
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var sp_lbl := UiUtil.label(n, "", Vector2.ZERO, n.size, int(cell * 0.56), Color.WHITE)
+	sp_lbl.name = "sp"
+	sp_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	sp_lbl.add_theme_constant_override("outline_size", 6)
+
+	var prot := UiUtil.label(n, "🔒", Vector2(cell * 0.54, 2), Vector2(cell * 0.44, cell * 0.40),
+			int(cell * 0.28), EditorialUi.GOLD_BRIGHT)
+	prot.name = "lock"
+	prot.add_theme_color_override("font_outline_color", Color.BLACK)
+	prot.add_theme_constant_override("outline_size", 4)
+
+	var chain := UiUtil.label(n, "", Vector2(4, cell * 0.58), Vector2(cell * 0.65, cell * 0.38),
+			int(cell * 0.24), LOCK_BORDER, HORIZONTAL_ALIGNMENT_LEFT)
+	chain.name = "chain"
+	chain.add_theme_color_override("font_outline_color", Color.BLACK)
+	chain.add_theme_constant_override("outline_size", 4)
+
 	n.set_meta("id", id)
 	n.set_meta("sig", "")
-	_style(n, color, special, locked)
+	_style(n, color, special, locked, lock_left)
 	return n
 
 
-func _style(n: Control, color: int, special: String, locked: bool) -> void:
-	var sig := "%d|%s|%s" % [color, special, locked]
+## lock_left: 교환 잠금 남은 턴(상대 기준 자기 턴 수). 0이면 잠금 없음.
+func _style(n: Control, color: int, special: String, locked: bool, lock_left := 0) -> void:
+	var sig := "%d|%s|%s|%d" % [color, special, locked, lock_left]
 	if n.get_meta("sig") == sig:
 		return
 	n.set_meta("sig", sig)
-	(n.get_node("fill") as ColorRect).color = COLORS[color] if color >= 0 else Color(0.85, 0.85, 0.9)
-	(n.get_node("border") as ColorRect).color = Color.WHITE if special != "none" else Color(0, 0, 0, 0.4)
-	(n.get_node("txt") as Label).text = (LETTERS[color] if color >= 0 else "*") + SUFFIX.get(special, "")
+	n.set_meta("style", [color, special, locked])
+	n.set_meta("lock_left", lock_left)
+
+	var obstacle := special == Board.SP_OBSTACLE
+	var tex_rect := n.get_node("tex") as TextureRect
+	if obstacle:
+		tex_rect.texture = _obstacle_tex
+	elif special == "color_bomb" or color < 0:
+		tex_rect.texture = _color_bomb_tex
+	elif color >= 0 and color < _tile_textures.size():
+		tex_rect.texture = _tile_textures[color]
+
+	var rim := n.get_node("rim") as Panel
+	if lock_left > 0:
+		rim.visible = true
+		rim.add_theme_stylebox_override("panel",
+				EditorialUi.make_flat_style(Color(0.22, 0.74, 0.97, 0.14), LOCK_BORDER, 4, 12))
+	elif special != "none" and not obstacle:
+		rim.visible = true
+		rim.add_theme_stylebox_override("panel",
+				EditorialUi.make_flat_style(Color(1, 1, 1, 0.10), EditorialUi.GOLD_BRIGHT if locked else Color.WHITE, 3, 12))
+	else:
+		rim.visible = false
+
+	(n.get_node("sp") as Label).text = SPECIAL_GLYPHS.get(special, "")
 	(n.get_node("lock") as Label).visible = locked
+	(n.get_node("chain") as Label).text = ("잠%d" % lock_left) if lock_left > 0 else ""
+
+
+## locked_until까지 남은 '자기 턴' 수(턴은 양측 교대). turn..locked_until 칸 수의 올림 절반.
+func _lock_left(locked_until: int) -> int:
+	return maxi(0, (locked_until - _turn + 2) / 2)
+
+
+## 보드 효과 연출: 바뀐 블록을 살짝 키웠다 되돌린다.
+func _pulse(nodes: Array) -> void:
+	if nodes.is_empty():
+		return
+	var tw := create_tween().set_parallel(true)
+	for n in nodes:
+		tw.tween_property(n, "scale", Vector2(1.22, 1.22), T_PULSE * 0.5)
+	tw.chain().set_parallel(true)
+	for n in nodes:
+		tw.tween_property(n, "scale", Vector2.ONE, T_PULSE * 0.5)
+	await tw.finished
 
 
 ## 엔진 보드(복사본)에 맞춰 블록을 정확히 재배치한다. 노드는 블록 id로 재사용.
 func sync_board(board: Board, turn: int, actor: int) -> void:
+	_turn = turn
 	var by_id := {}
 	for ch in get_children():
 		if ch.has_meta("id"):
@@ -108,14 +215,15 @@ func sync_board(board: Board, turn: int, actor: int) -> void:
 			if cd == null:
 				continue
 			var locked: bool = cd.owner >= 0 and Board.is_protected(cd, turn, actor)
+			var lock_left := _lock_left(int(cd.get("locked_until", -1)))
 			var n: Control = by_id.get(cd.id)
 			if n == null:
-				n = _make_node(cd.id, cd.color, cd.special, locked)
+				n = _make_node(cd.id, cd.color, cd.special, locked, lock_left)
 			else:
 				by_id.erase(cd.id)
 				n.scale = Vector2.ONE
 				n.modulate = Color.WHITE
-				_style(n, cd.color, cd.special, locked)
+				_style(n, cd.color, cd.special, locked, lock_left)
 			n.position = _pos(p)
 			_grid[x][y] = n
 	for n in by_id.values():
@@ -170,11 +278,31 @@ func play(events: Array) -> void:
 				if not flashed.is_empty():
 					var tw := create_tween().set_parallel(true)
 					for n in flashed:
-						tw.tween_property(n, "modulate", Color(1.7, 1.7, 1.7), 0.08)
+						tw.tween_property(n, "modulate", Color(1.65, 1.65, 1.65), 0.08)
 					await tw.finished
 			"special_created":
 				var n := _node_at(ev.pos)
-				if n: _style(n, ev.color, ev.special, false)
+				if n:
+					_style(n, ev.color, ev.special, false, n.get_meta("lock_left", 0))
+					if ev.chain == 0:
+						await _pulse([n])
+			"blocks_converted", "obstacles_placed":
+				var changed := []
+				for c in ev.cells:
+					var n := _node_at(c.pos)
+					if n:
+						_style(n, c.color, c.special, false, n.get_meta("lock_left", 0))
+						changed.append(n)
+				await _pulse(changed)
+			"blocks_locked":
+				var changed := []
+				for c in ev.cells:
+					var n := _node_at(c.pos)
+					if n:
+						var st: Array = n.get_meta("style")
+						_style(n, st[0], st[1], st[2], _lock_left(int(c.locked_until)))
+						changed.append(n)
+				await _pulse(changed)
 			"removed":
 				var gone := []
 				var tw := create_tween().set_parallel(true)

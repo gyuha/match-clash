@@ -81,6 +81,11 @@ static func heal_amount(hp: int, max_hp: int, vital_blocks: int) -> int:
 	return clampi(mini(vital_blocks, HEAL_CAP_PER_TURN), 0, maxi(0, max_hp - hp))
 
 
+## 반사 피해: floor(흡수량 × ratio), 최대 max.
+static func reflect_damage(absorbed: int, ratio: float, max_reflect: int) -> int:
+	return clampi(floori(absorbed * ratio + EPS), 0, max_reflect)
+
+
 static func energy_after(energy: int, gain: int) -> int:
 	return clampi(energy + gain, 0, MAX_ENERGY)
 

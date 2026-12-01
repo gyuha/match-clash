@@ -42,3 +42,20 @@ static func button(parent: Node, text: String, pos: Vector2, size: Vector2, font
 
 static func hex(h: String) -> Color:
 	return Color.html(h)
+
+
+## 세로 ScrollContainer와 그 안의 VBoxContainer(name=list_name)를 만들고 VBox를 돌려준다.
+## 항목은 VBox의 직계 자식으로 넣는다. 자식의 mouse_filter를 PASS로 두면 터치 드래그로 스크롤된다.
+static func scroll_list(parent: Node, list_name: String, pos: Vector2, size: Vector2,
+		separation := 20) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	parent.add_child(sc)
+	sc.position = pos
+	sc.size = size
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var vb := VBoxContainer.new()
+	sc.add_child(vb)
+	vb.name = list_name
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", separation)
+	return vb

@@ -19,8 +19,11 @@ const ERR_NOT_ENOUGH_ENERGY := "not_enough_energy"
 const ERR_COOLDOWN := "cooldown"
 const ERR_INVALID_TARGET := "invalid_target"
 const ERR_UNKNOWN_SKILL := "unknown_skill"
+const ERR_SKILL_SEALED := "skill_sealed"
 
 const SLOTS := ["skill", "ultimate"]
+## 보드를 바꾸는 스킬 효과. 사용 후 ensure_playable로 막힌 판을 재배치한다.
+const BOARD_EFFECTS := ["clear_rows_adjacent", "clear_area", "convert_blocks", "spawn_special", "lock_blocks", "place_obstacles"]
 
 var turn := 1
 var current_actor := 0
@@ -69,6 +72,8 @@ static func _make_side(char_id: String, item_ids: Array) -> Dictionary:
 		"cooldowns": {"skill": 0, "ultimate": 0},
 		"skill_ids": {"skill": ch.skill_id, "ultimate": ch.ultimate_id},
 		"passive": GameData.skill(ch.passive_id).get("effect", {}),
+		"sealed": {},   # {slot: 남은 자기 턴 수} — 상대의 seal_enemy_skill
+		"reflect": {},  # {ratio, max} — shield_reflect 사용 후 다음 상대 턴 동안만
 		"items": [],
 	}
 	for id in item_ids:
@@ -105,6 +110,7 @@ func get_public_state() -> Dictionary:
 			"shield": shield_total(s), "shields": s.shields.duplicate(true),
 			"energy": s.energy, "fury": s.fury, "fury_ready": s.fury >= CombatMath.MAX_FURY,
 			"cooldowns": s.cooldowns.duplicate(), "skill_ids": s.skill_ids.duplicate(),
+			"sealed": s.sealed.duplicate(),
 		})
 	return {
 		"board": _board.duplicate(), "sides": sides,
@@ -131,7 +137,8 @@ static func _fail(code: String, reason: String = "") -> Dictionary:
 
 
 ## 사전 스킬 (교환 전 최대 1회). slot: "skill" | "ultimate".
-## target: clear_rows_adjacent는 {"index": 시작 행(가로) 또는 열(세로)}.
+## target: clear_rows_adjacent는 {"index": 시작 행(가로) 또는 열(세로)},
+##         clear_area는 {"index": 중심 칸 y*width+x}.
 func use_skill(actor: int, slot: String, target: Dictionary = {}) -> Dictionary:
 	var g := _gate(actor)
 	if g != OK:
@@ -144,15 +151,17 @@ func use_skill(actor: int, slot: String, target: Dictionary = {}) -> Dictionary:
 	var sk := GameData.skill(side.skill_ids[slot])
 	if sk.is_empty():
 		return _fail(ERR_UNKNOWN_SKILL)
+	if side.sealed.get(slot, 0) > 0:
+		return _fail(ERR_SKILL_SEALED)
 	if side.cooldowns[slot] > 0:
 		return _fail(ERR_COOLDOWN)
 	if side.energy < int(sk.cost):
 		return _fail(ERR_NOT_ENOUGH_ENERGY)
 	var eff: Dictionary = sk.effect
-	var rows_pos: Array = []
-	if eff.type == "clear_rows_adjacent":
-		rows_pos = _rows_positions(eff, target)
-		if rows_pos.is_empty():
+	var clear_pos: Array = []
+	if eff.type == "clear_rows_adjacent" or eff.type == "clear_area":
+		clear_pos = _rows_positions(eff, target) if eff.type == "clear_rows_adjacent" else _area_positions(eff, target)
+		if clear_pos.is_empty():
 			return _fail(ERR_INVALID_TARGET)
 
 	_busy = true
@@ -169,22 +178,76 @@ func use_skill(actor: int, slot: String, target: Dictionary = {}) -> Dictionary:
 			var d := mini(int(eff.amount), foe.energy)
 			foe.energy -= d
 			ce.append({"type": "energy", "actor": 1 - actor, "delta": -d, "value": foe.energy})
-		"clear_rows_adjacent":
-			var res := PuzzleResolver.resolve_removal(_board, rows_pos, _rng, turn, actor, true)
-			board_events.append_array(res.events)
-			_ts.skill_totals = res.totals
-			_ts.color_bombs += _count_created(res.events, Board.COLOR_BOMB)
-			var pl := PuzzleResolver.ensure_playable(_board, _rng, turn, actor)
-			if pl.reshuffled:
-				board_events.append(pl.event)
+		"clear_rows_adjacent", "clear_area":
+			_apply_skill_resolution(PuzzleResolver.resolve_removal(_board, clear_pos, _rng, turn, actor, true), board_events)
+		"convert_blocks":
+			var to_c: int = Board.COLOR_LETTERS.find(String(eff.to_color))
+			var cells: Array = []
+			for p in _random_normal_cells(int(eff.count), to_c):
+				var c: Dictionary = _board.get_cell(p)
+				cells.append({"pos": p, "id": c.id, "from_color": c.color, "color": to_c, "special": Board.SP_NONE})
+				c.color = to_c
+			board_events.append({"type": "blocks_converted", "chain": 0, "cells": cells})
+			_apply_skill_resolution(PuzzleResolver.resolve_matches(_board, _rng, turn, actor, true), board_events)
+		"spawn_special":
+			for p in _random_normal_cells(int(eff.count)):
+				_board.place_special(p, eff.special, _board.color_at(p), actor, turn)
+				var c: Dictionary = _board.get_cell(p)
+				board_events.append({"type": "special_created", "chain": 0, "pos": p, "special": c.special,
+					"color": c.color, "owner": actor, "id": c.id})
+		"lock_blocks":
+			var until: int = turn + 2 * int(eff.turns) - 1  # 상대의 다음 turns개 자기 턴 종료까지
+			var cells: Array = []
+			for p in _random_normal_cells(int(eff.count)):
+				var c: Dictionary = _board.get_cell(p)
+				c.locked_until = maxi(int(c.get("locked_until", -1)), until)
+				cells.append({"pos": p, "id": c.id, "locked_until": c.locked_until})
+			board_events.append({"type": "blocks_locked", "chain": 0, "cells": cells})
+		"place_obstacles":
+			var cells: Array = []
+			for p in _random_normal_cells(int(eff.count)):
+				var c := _board.make_cell(Board.NO_COLOR, Board.SP_OBSTACLE)
+				c.id = _board.get_cell(p).id
+				_board.set_cell(p, c)
+				cells.append({"pos": p, "id": c.id, "color": Board.NO_COLOR, "special": Board.SP_OBSTACLE})
+			board_events.append({"type": "obstacles_placed", "chain": 0, "cells": cells})
 		"attack_buff_turn":
 			_ts.attack_buff += float(eff.multiplier)
 			ce.append({"type": "attack_buff", "actor": actor, "value": _ts.attack_buff})
 		"direct_damage":
 			_ts.skill_damage += float(eff.amount)
 			ce.append({"type": "skill_damage_pending", "actor": actor, "amount": float(eff.amount)})
+		"heal_hp":
+			var h := clampi(int(eff.amount), 0, side.max_hp - side.hp)
+			side.hp += h
+			ce.append({"type": "heal", "actor": actor, "delta": h, "value": side.hp})
+		"gain_shield":
+			_add_shield(side, int(eff.amount), actor, ce)
+		"gain_energy":
+			var e_before: int = side.energy
+			side.energy = CombatMath.energy_after(side.energy, int(eff.amount))
+			ce.append({"type": "energy", "actor": actor, "delta": side.energy - e_before, "value": side.energy})
+		"seal_enemy_skill":
+			foe.sealed[eff.slot] = maxi(foe.sealed.get(eff.slot, 0), int(eff.turns))
+			ce.append({"type": "seal", "actor": actor, "target": 1 - actor, "slot": eff.slot,
+				"turns": foe.sealed[eff.slot]})
+		"shield_reflect":
+			_add_shield(side, int(eff.shield), actor, ce)
+			side.reflect = {"ratio": float(eff.ratio), "max": int(eff.max)}
+	if BOARD_EFFECTS.has(eff.type):
+		var pl := PuzzleResolver.ensure_playable(_board, _rng, turn, actor)
+		if pl.reshuffled:
+			board_events.append(pl.event)
 	_busy = false
 	return {"ok": true, "code": OK, "reason": "", "board_events": board_events, "combat_events": ce}
+
+
+## 보호막 획득(총량 상한 20, 기본 지속 규칙) + shield 이벤트.
+func _add_shield(side: Dictionary, amount: int, actor: int, ce: Array) -> void:
+	var sh := CombatMath.shield_gain(shield_total(side), amount)
+	if sh > 0:
+		side.shields.append({"amount": sh, "expires_turn": turn + 2})
+	ce.append({"type": "shield", "actor": actor, "delta": sh, "value": shield_total(side)})
 
 
 func _rows_positions(eff: Dictionary, target: Dictionary) -> Array:
@@ -206,6 +269,46 @@ func _rows_positions(eff: Dictionary, target: Dictionary) -> Array:
 	return out
 
 
+## clear_area: index 칸 중심 size×size. 경계에서는 안쪽으로 밀어 크기를 유지.
+func _area_positions(eff: Dictionary, target: Dictionary) -> Array:
+	var idx = target.get("index")
+	if not (idx is int or idx is float):
+		return []
+	idx = int(idx)
+	if idx < 0 or idx >= _board.width * _board.height:
+		return []
+	var w := mini(int(eff.get("size", 3)), _board.width)
+	var h := mini(int(eff.get("size", 3)), _board.height)
+	var x0 := clampi(idx % _board.width - w / 2, 0, _board.width - w)
+	var y0 := clampi(idx / _board.width - h / 2, 0, _board.height - h)
+	var out: Array = []
+	for y in range(y0, y0 + h):
+		for x in range(x0, x0 + w):
+			out.append(Vector2i(x, y))
+	return out
+
+
+## 무작위 일반 블록(특수·장애물 아님, skip_color 색 제외) 최대 count개. 전투 RNG로만 고른다(같은 시드 = 같은 칸).
+func _random_normal_cells(count: int, skip_color: int = Board.NO_COLOR) -> Array:
+	var pool: Array = []
+	for y in _board.height:
+		for x in _board.width:
+			var c = _board.get_cell(Vector2i(x, y))
+			if c != null and c.special == Board.SP_NONE and c.color != skip_color:
+				pool.append(Vector2i(x, y))
+	var out: Array = []
+	while out.size() < count and not pool.is_empty():
+		out.append(pool.pop_at(_rng.randi_range(0, pool.size() - 1)))
+	return out
+
+
+## 스킬 보드 해석 결과 반영: 이벤트 누적, 정산용 집계(에너지 제외는 _settle), 생성된 컬러 폭탄 수.
+func _apply_skill_resolution(res: Dictionary, board_events: Array) -> void:
+	board_events.append_array(res.events)
+	_ts.skill_totals = res.totals
+	_ts.color_bombs += _count_created(res.events, Board.COLOR_BOMB)
+
+
 ## 교환 (a의 블록을 b로). 무효면 보드 복원·턴 미소비(사용한 스킬 유지).
 func swap(actor: int, a: Vector2i, b: Vector2i) -> Dictionary:
 	var g := _gate(actor)
@@ -225,6 +328,8 @@ func swap(actor: int, a: Vector2i, b: Vector2i) -> Dictionary:
 	phase = Phase.CHECK_RESULT
 	if _sides[1 - actor].hp <= 0:
 		_finish(actor, "ko", ce)
+	elif _sides[actor].hp <= 0:  # 반사로 공격자만 쓰러짐
+		_finish(1 - actor, "ko", ce)
 	else:
 		phase = Phase.TURN_END
 		_end_turn(actor, ce)
@@ -312,16 +417,31 @@ func _settle(actor: int, res: Dictionary) -> Array:
 		"attack_buff": _ts.attack_buff, "fury_active": _ts.fury_active,
 		"target_hp": foe.hp, "target_shield": shield_total(foe)})
 	ce.append(dmg)
+	# 반사: 상대가 직전 자기 턴에 shield_reflect를 썼으면 흡수량 × ratio(최대 max)를 공격자 HP에 직접. 재반사 없음.
+	if not foe.reflect.is_empty() and dmg.absorbed > 0:
+		var rf := CombatMath.reflect_damage(dmg.absorbed, foe.reflect.ratio, foe.reflect.max)
+		side.hp = maxi(0, side.hp - rf)
+		ce.append({"type": "reflect", "actor": 1 - actor, "target": actor, "amount": rf, "target_hp": side.hp})
 
-	# 자원: 보호막 / 회복 / 에너지(스킬 제거분 제외) / 투지
-	var sh := CombatMath.shield_gain(shield_total(side), by_color[Board.GUARD])
-	if sh > 0:
-		side.shields.append({"amount": sh, "expires_turn": turn + 2})
-	ce.append({"type": "shield", "actor": actor, "delta": sh, "value": shield_total(side)})
-	var heal := CombatMath.heal_amount(side.hp, side.max_hp, by_color[Board.VITAL])
+	# 자원: 보호막 / 회복 / 에너지(스킬 제거분 제외) / 투지. 블록 보너스 패시브는 블록 수에 더해 같은 상한을 거친다.
+	var guard_n: int = by_color[Board.GUARD]
+	var vital_n: int = by_color[Board.VITAL]
+	var fury_n: int = by_color[Board.FURY]
+	match pe.get("type", ""):
+		"guard_block_bonus":
+			guard_n += int(guard_n * float(pe.per_block))
+		"heal_block_bonus":
+			vital_n += int(vital_n * float(pe.per_block))
+		"fury_gain_bonus":
+			fury_n += int(fury_n * float(pe.per_block))
+	_add_shield(side, guard_n, actor, ce)
+	# 반사로 이미 쓰러졌으면 같은 교환의 블록 회복으로 되살아나지 않는다(부활 없음).
+	var heal := 0 if side.hp <= 0 else CombatMath.heal_amount(side.hp, side.max_hp, vital_n)
 	side.hp += heal
 	ce.append({"type": "heal", "actor": actor, "delta": heal, "value": side.hp})
 	var e_gain: int = sw.removed_by_color[Board.ENERGY] * CombatMath.ENERGY_PER_BLOCK + energy_bonus
+	if foe.passive.get("type", "") == "enemy_energy_gain_reduce":
+		e_gain = maxi(0, e_gain - int(foe.passive.amount))
 	var e_before: int = side.energy
 	side.energy = CombatMath.energy_after(side.energy, e_gain)
 	ce.append({"type": "energy", "actor": actor, "delta": side.energy - e_before, "value": side.energy})
@@ -329,7 +449,7 @@ func _settle(actor: int, res: Dictionary) -> Array:
 		side.fury = 0
 		ce.append({"type": "fury_spent", "actor": actor})
 	var f_before: int = side.fury
-	side.fury = CombatMath.fury_after(side.fury, by_color[Board.FURY])
+	side.fury = CombatMath.fury_after(side.fury, fury_n)
 	ce.append({"type": "fury", "actor": actor, "delta": side.fury - f_before, "value": side.fury,
 		"ready": side.fury >= CombatMath.MAX_FURY})
 	return ce
@@ -357,6 +477,11 @@ func _end_turn(actor: int, ce: Array) -> void:
 	for slot in SLOTS:
 		if slot != _ts.skill_slot:
 			side.cooldowns[slot] = maxi(0, side.cooldowns[slot] - 1)
+	for slot in side.sealed.keys():  # 봉인은 봉인된 쪽의 턴이 끝날 때 1 감소
+		side.sealed[slot] -= 1
+		if side.sealed[slot] <= 0:
+			side.sealed.erase(slot)
+	_sides[1 - actor].reflect = {}  # 반사는 상대의 다음 한 턴만
 	ce.append({"type": "turn_end", "actor": actor, "turn": turn})
 
 
