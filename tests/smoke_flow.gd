@@ -15,26 +15,18 @@ func _run() -> void:
 	print("SMOKE_FLOW_OK")
 	quit(0)
 
-## 국가 선택부터 전투 종료까지 한 번 진행. use_last면 화면 목록의 마지막 항목을 고른다.
+## 타이틀 → 대표 선수 선택 → 월드투어 → 전투 종료까지 한 번 진행.
 func _play(use_last: bool) -> bool:
-	gs.go("country_select")
-	await _enter("country_select")
-	var country = current_scene
-	if use_last:
-		var buttons: Array = country.find_child("CountryList", true, false).get_children()
-		buttons[buttons.size() - 1].pressed.emit()
-		var confirm := country.find_child("ConfirmButton", true, false) as Button
-		if confirm != null:
-			confirm.pressed.emit()
-	else:
-		country.select_country(String(GameData.list("countries")[0].id))
+	gs.clear_save()
+	gs.go("title_menu")
+	await _enter("title_menu")
+	var start_btn := current_scene.find_child("StartGameButton", true, false) as Button
+	start_btn.pressed.emit()
 	await _enter("player_select")
-	var char_id := String(GameData.list("characters")[0].id)
-	if use_last:
-		var cards: Array = current_scene.find_child("PlayerList", true, false).get_children()
-		char_id = String(cards[cards.size() - 1].get_meta("character_id"))
-	print("SMOKE_PICK country=%s character=%s" % [gs.selected_country_id, char_id])
+	var cards: Array = current_scene.find_child("PlayerList", true, false).get_children()
+	var char_id := String(cards[cards.size() - 1 if use_last else 0].get_meta("character_id"))
 	current_scene.select_player(char_id)
+	print("SMOKE_PICK country=%s character=%s" % [gs.selected_country_id, char_id])
 	await _enter("world_tour")
 	var tour = current_scene
 	var stages := GameData.list("stages")

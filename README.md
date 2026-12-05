@@ -10,10 +10,12 @@
 - [04. 게임 모드 및 성장](docs/04-game-modes.md)
 - [05. 아트 디렉션 및 이미지 프롬프트](docs/05-art-direction.md)
 - [06. 개발 계획 및 검증](docs/06-development.md)
-- [07. 비주얼 스타일 및 이미지 생성 지침 (확정안)](docs/07-visual-style-guide.md)
+- [07. 비주얼 스타일 및 이미지 생성 지침 (Pop-Anime Championship)](docs/07-visual-style-guide.md)
 - [08. 스토리형 월드투어 & 스테이지 확장 기획안](docs/08-story-and-campaign-plan.md)
-- [스타일 참고 이미지](images/style-reference.png)
-- [확정 전투 UI 시안 (Concept A-v2)](images/design-concepts/concept-a-v2-tall-stage.png)
+- [09. 타이틀 메뉴 및 국가별 1인 대표 · 스킬 기획안](docs/09-title-and-nation-roster.md)
+- [스타일 참고 이미지 — 타이틀 화면](images/references/style-ref-title.jpg)
+- [스타일 참고 이미지 — 캐릭터 선택](images/references/style-ref-character-select.jpg)
+- [스타일 참고 이미지 — 전투 화면](images/references/style-ref-battle.jpg)
 
 ## 문서 상태
 

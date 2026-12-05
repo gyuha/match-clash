@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxoefqia04lvi"
-path="res://.godot/imported/style-reference.png-5d2ccf48c4886ddb2f8dff8838e064b5.ctex"
+uid="uid://cg5kjsnynlkjm"
+path="res://.godot/imported/stadium_select_bg.png-e6b480430dfcb75a0fb62502d9f5453d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://images/style-reference.png"
-dest_files=["res://.godot/imported/style-reference.png-5d2ccf48c4886ddb2f8dff8838e064b5.ctex"]
+source_file="res://images/ui/arena/stadium_select_bg.png"
+dest_files=["res://.godot/imported/stadium_select_bg.png-e6b480430dfcb75a0fb62502d9f5453d.ctex"]
 
 [params]
 

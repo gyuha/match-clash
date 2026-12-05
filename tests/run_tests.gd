@@ -220,31 +220,27 @@ func _close_scene(scene: Node) -> void:
 	root.remove_child(scene); scene.free()
 func test_select_lists_scroll() -> String:
 	var gs:=root.get_node("GameState"); var err:=""
-	var cs:=_open_scene("res://scenes/country_select.tscn")
-	var clist:=cs.find_child("CountryList",true,false)
-	if clist==null or not (clist.get_parent() is ScrollContainer): err="CountryList not in ScrollContainer"
-	else:
-		var btns:=clist.get_children().filter(func(n): return n is Button)
-		if btns.size()!=20: err="country buttons %d"%btns.size()
-		elif clist.get_child_count()!=20: err="CountryList children %d"%clist.get_child_count()
-	_close_scene(cs)
+	gs.clear_save()
+	var tm:=_open_scene("res://scenes/title_menu.tscn")
+	if tm.find_child("StartGameButton",true,false)==null: err="StartGameButton missing"
+	elif tm.find_child("OptionsButton",true,false)==null: err="OptionsButton missing"
+	_close_scene(tm)
 	if err!="": return err
-	gs.selected_country_id="th"
 	var ps:=_open_scene("res://scenes/player_select.tscn")
 	var plist:=ps.find_child("PlayerList",true,false)
 	var ids:=[]
 	if plist==null or not (plist.get_parent() is ScrollContainer): err="PlayerList not in ScrollContainer"
 	else:
 		for card in plist.get_children(): ids.append(String(card.get_meta("character_id","")))
-	_close_scene(ps); gs.selected_country_id=""
+	_close_scene(ps)
 	if err!="": return err
-	if ids.size()!=40: return "player cards %d"%ids.size()
-	var want:=GameData.list("characters").map(func(h): return String(h.id)); var got:=ids.duplicate()
-	want.sort(); got.sort()
-	if got!=want: return "player card ids differ from characters"
-	for i in 2:
-		var origin:=String(GameData.character(ids[i]).get("country_id",""))
-		if origin!="th": return "card %d %s from %s, want th"%[i,ids[i],origin]
+	if ids.size()!=20: return "nation rep cards %d, want 20"%ids.size()
+	var countries:={}
+	for cid in ids:
+		var ch:=GameData.character(cid)
+		if ch.is_empty(): return "unknown character %s"%cid
+		countries[String(ch.country_id)]=true
+	if countries.size()!=20: return "unique countries %d, want 20"%countries.size()
 	return ""
 
 # ---------------------------------------------------------------- 상태 효과 9종 (로스터 확장 2/3)

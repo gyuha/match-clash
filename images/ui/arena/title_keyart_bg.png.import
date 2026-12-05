@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b51xsptnrd77a"
-path="res://.godot/imported/match-select-1-fightcard.png-a6e682726c7d0c1a807c0e411785a811.ctex"
+uid="uid://jfk3tnbflkeo"
+path="res://.godot/imported/title_keyart_bg.png-a0e01b764a83900cae6c2342d26345f1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://images/design-concepts/match-select-1-fightcard.png"
-dest_files=["res://.godot/imported/match-select-1-fightcard.png-a6e682726c7d0c1a807c0e411785a811.ctex"]
+source_file="res://images/ui/arena/title_keyart_bg.png"
+dest_files=["res://.godot/imported/title_keyart_bg.png-a0e01b764a83900cae6c2342d26345f1.ctex"]
 
 [params]
 

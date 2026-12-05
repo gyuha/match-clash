@@ -1,146 +1,101 @@
-# 07. 비주얼 스타일 및 이미지 생성 지침 (Concept A-v2 확정안)
+# 07. 비주얼 스타일 및 이미지 생성 지침 (Pop-Anime Championship Arena)
 
-이 문서는 **World Match: Puzzle Fighters**의 모든 화면 시안, 캐릭터 일러스트, 스테이지, UI 에셋을 **동일한 비주얼 스타일**로 지속적으로 생성·제작하기 위한 실행 지침이다.
-
----
-
-## 1. 확정 스타일 아이덴티티
-
-- **스타일명**: 에디토리얼 스트리트 포스터 × 스테이지 중심 세로 롱 UI (`Concept A-v2`)
-- **핵심 인상**:
-  - 상단은 화보 포스터처럼 밝고 시원한 갤러리 화이트 여백과 과감한 대각선 잉크 브러시 스트로크
-  - 하단은 몰입감 높은 딥 차콜 아키텍처 프레임 위에 **8×7 퍼즐 스테이지가 주인공**으로 돋보이는 구조
-  - 캐릭터는 멋있고 세련된 세미리얼 스트리트 패션 + 직업별 소품으로 황당하고 유쾌한 매력을 표현
-
-### 기준 레퍼런스 이미지 (모든 생성 시 필수 참조)
-
-1. **확정 화면/UI·보드·비율 기준**: [concept-a-v2-tall-stage.png](../images/design-concepts/concept-a-v2-tall-stage.png)
-2. **캐릭터 렌더링·포스터 감성 기준**: [style-reference.png](../images/style-reference.png)
-
-> 기존 참고 이미지(`style-reference.png`)의 캐릭터·로고·의상·이름은 절대 복제하지 않는다. 렌더링 품질, 인체 비율, 스트리트 패션 디테일, 브러시 스트로크와 타이포 구성만 계승한다.
+이 문서는 **World Match: Puzzle Fighters**의 모든 캐릭터, 스타디움 배경, UI, 퍼즐 블록을 첨부된 공식 참고 이미지와 **동일한 팝 애니메이션 월드 챔피언십 스타일**로 일관되게 생성하기 위한 실행 지침이다.
 
 ---
 
-## 2. 컬러 토큰 및 표면 재질
+## 1. 공식 기준 레퍼런스 (모든 생성 시 필수 참조)
 
-### UI & 배경 코어 팔레트
+1. **캐릭터 선택 / 포디움 / 전신 캐릭터 기준**: [style-ref-character-select.jpg](../images/references/style-ref-character-select.jpg)
+2. **전투 화면 / 보드 / HUD / 블록 기준**: [style-ref-battle.jpg](../images/references/style-ref-battle.jpg)
+
+---
+
+## 2. 컬러 토큰 및 UI 언어
+
+### 코어 팔레트
 
 | 역할 | 컬러명 | HEX 가이드 | 용도 |
 |---|---|---|---|
-| 상단 배경 | Gallery Off-White | `#F6F5F0` ~ `#FFFFFF` | 상단 HUD, 캐릭터 영역 여백, 턴 바 배경 |
-| 메인 잉크/프레임 | Editorial Charcoal | `#15171E` ~ `#1E212B` | 퍼즐 보드 프레임, 하단 독, 굵은 타이틀 텍스트 |
-| 메인 액센트 | Royal Purple | `#6D28D9` ~ `#7C3AED` | 대각선 브러시 스트로크, 좌측 코너 브래킷, 에너지 게이지 |
-| 서브 액센트 | Championship Gold | `#F59E0B` ~ `#FACC15` | 대각선 브러시 스트로크, 우측 코너 브래킷, 라운드 배지, 투지 게이지 |
-| 아군 HP / 보호막 | Teal Green / Shield Blue | `#10B981` / `#2563EB` | 플레이어 HP 바, 보호막 배지 |
-| 적군 HP | Coral Red | `#EF4444` | 상대 HP 바 |
+| 메인 아레나 핑크 | Neon Showdown Magenta | `#E11D74` ~ `#EC4899` | 상단 배너, 네온 무대 바닥, 이름표 필, 공격 스킬 버튼 |
+| 서브 아레나 시안 | Electric Arena Cyan | `#06B6D4` ~ `#0EA5E9` | 좌/우 사이드 포디움, 플레이어 HP 바, 방어 스킬 버튼 |
+| 챔피언 골드 | Championship Yellow Gold | `#FACC15` ~ `#F59E0B` | 중앙 메인 포디움, `SELECT YOUR REPRESENTATIVE` / `YOUR TURN` 배너, 메인 CTA 버튼, 보드 테두리, 월계관 |
+| 나이트 스타디움 | Deep Arena Indigo | `#1E1B4B` ~ `#312E81` | 밤하늘·스타디움 구조물·어두운 퍼즐 보드 배경(`#1B162C`) |
+| 굵은 잉크/외곽선 | Crisp Comic Ink | `#23112B` ~ `#140B1F` | 캐릭터 외곽선, 버튼·타이포 스트로크 |
 
-### 5종 기본 블록 고정 컬러 & 심볼
-
-모든 이미지와 인게임 에셋에서 블록 색과 심볼 매핑을 절대 변경하지 않는다.
-
-| 속성 | 컬러 | HEX 가이드 | 고정 심볼 |
-|---|---|---|---|
-| **POWER (공격)** | 빨강 (Crimson Red) | `#E53935` | 쥔 주먹 (Fist) |
-| **GUARD (방어)** | 파랑 (Cobalt Blue) | `#1E88E5` | 방패 (Shield) |
-| **VITAL (회복)** | 초록 (Leaf Green) | `#43A047` | 하트 잎사귀 (Heart-Leaf) |
-| **FURY (투지)** | 노랑 (Bolt Yellow) | `#FBC02D` | 번개 (Lightning) |
-| **ENERGY (에너지)** | 보라 (Star Purple) | `#8E24AA` | 4각 별 (4-Point Star) |
-
-### 표면·형태 규칙
-
-- **컨테이너 형태**: 사선 컷(Angled Cut / Slanted Edge)이 들어간 기하학적 바·버튼 사용. 둥근 알약형(pill) 남발 금지.
-- **질감**: 상단 화이트 영역은 미세한 인쇄용 종이 질감(paper grain), 하단 보드 프레임은 매트한 차콜 메탈/아키텍처 베벨.
-- **블록 재질**: 매트+부드러운 입체 베벨의 라운드 스퀘어 타일. 과도한 유리광(glassmorphism)이나 눈부신 네온 번짐은 피하고, 아이콘 실루엣이 작은 화면에서도 즉시 읽히게 유지한다.
-- **타이포그래피**: 굵고 압축된 산세리프(Condensed Bold Sans) 대문자 중심, 높은 명암비(화이트 위 블랙, 차콜 위 화이트/골드).
+### UI 형태 규칙
+- **글로시 라운드 필 (Glossy Rounded Pill)**: 상단에 부드러운 화이트 하이라이트 광택이 들어간 둥근 캡슐형 버튼·네임플레이트 사용.
+- **황금 월계관 (Golden Laurel Wreaths)**: 네임플레이트 양옆, HP 바 모서리, 챔피언십 배너에 배치해 "세계 대회" 격식을 강조.
+- **기울어진 이탤릭 볼드 타이포 (Skewed Condensed Bold Italic)**: 강렬한 어두운 외곽선(outline)과 드롭 섀도로 밝은 배경에서도 완벽한 가독성 확보.
 
 ---
 
-## 3. 전투 화면 세로 비율 규칙 (Tall Stage-First)
+## 3. 화면별 레이아웃 규격
 
-- **기본 해상도/비율**: 풀스크린 세로 `1024 × 1536` (또는 `9:16` ~ `9:20` 모바일 세로 비율)
-- **프레이밍**: 별도 요청이 없으면 **스마트폰 외곽 베젤이나 여백 없이 화면을 100% 꽉 채운 풀블리드(Full-bleed)**로 제작한다.
+### A. 캐릭터 선택 화면 (`player_select`)
+- **상단 (~14%)**: `PUZZLE SHOWDOWN` 로고 + 노란 사선 배너 `SELECT YOUR REPRESENTATIVE`
+- **중앙 3단 포디움 스타디움 (~58%)**:
+  - 배경: 스포트라이트·관중 실루엣·개최 도시 랜드마크가 있는 네온 스타디움
+  - 중앙: 선택된 대표 선수 전신(대형) + 빛나는 **황금 중앙 포디움** & 수직 광선
+  - 좌/우: 인접 대표 선수 전신(중형) + 빛나는 **시안 사이드 포디움**
+  - 좌/우 끝: 글로시 마젠타+골드 화살표 버튼(`◀` / `▶`)
+- **하단 네임플레이트 & CTA (~28%)**:
+  - 페이지네이션 점 (`○ ○ ● ○ ○`)
+  - 황금 월계관 + 글로시 핫핑크 네임플레이트 (`[국기] 선수명 / 국가명`)
+  - 초대형 글로시 옐로-골드 CTA 필 버튼 (`🌐 START WORLD TOUR >>`)
 
-| 영역 | 세로 비중 | 핵심 규칙 |
-|---|---:|---|
-| 1. 상단 상태 HUD | **~8%** | 좌/우 국기 + 이름 + HP 바 + 보호막 배지, 중앙 `ROUND N` 엠블럼 |
-| 2. 캐릭터 대치 스트립 | **~23~25% (화면의 1/4 엄수)** | 상반신(가슴 위) 클로즈업 좌/우 대치. 밝은 화이트 배경 + 대각선 보라/골드 브러시 스트로크 + 은은한 경기장 랜드마크. **절대 화면의 1/4을 넘기지 않는다.** |
-| 3. 턴·콤보 바 | **~4%** | 사선 블랙&화이트 티커 (`YOUR TURN \| 18s \| 2x COMBO`) |
-| 4. 게임 스테이지 (8×7 보드) | **~52~53% (메인 주인공)** | `STAGE NN · {STAGE_NAME}` 헤더, 보라/골드 코너 브래킷, **8열 × 7행(56칸) 100% 채움(빈 칸 금지)**, 모든 특수 블록은 **1×1 단일 칸** |
-| 5. 하단 스킬·자원 독 | **~11~12%** | 가로 에너지/투지 게이지 + 일반 스킬 / 필살기 사선 버튼 2개 |
+### B. 전투 화면 (`battle`)
+- **상단 HUD (~12%)**: `PUZZLE SHOWDOWN` 로고 + 좌측 시안 아군 HP 바 / 중앙 `VS` / 우측 마젠타 적군 HP 바 (양끝 월계관)
+- **캐릭터 아레나 (~23%)**: 스타디움 배경 위 활기찬 상반신 캐릭터(콤보·피격 리액션)
+- **8×7 퍼즐 보드 (~48%)**: 밝은 골드 테두리의 딥 퍼플-차콜 보드 + 고광택 5종 심볼 젬
+- **하단 턴 & 스킬 (~17%)**: 노란 `YOUR TURN` 배너 + 글로시 핫핑크(공격/스킬) & 시안-틸(방어/필살기) 필 버튼
 
 ---
 
-## 4. 에셋 유형별 프롬프트 템플릿
+## 4. 에셋 유형별 복붙용 프롬프트 템플릿
 
-### 템플릿 A — 전투 화면 시안 (신규 스테이지 / 매치업)
+> 모든 이미지 생성 시 반드시 `images/references/style-ref-character-select.jpg` 또는 `images/references/style-ref-battle.jpg`를 함께 참조한다.
 
-생성 전 반드시 `images/design-concepts/concept-a-v2-tall-stage.png`를 스타일 레퍼런스로 첨부하거나 참조 지시한다.
+### 템플릿 1 — 전신 대표 선수 스프라이트 (투명 배경 RGBA, `1024 × 1536`)
 
 ```text
-Full-bleed vertical mobile game UI screen (1024x1536 portrait, edge-to-edge UI filling 100% of the canvas, NO phone bezel or outer margin) in the exact "Editorial Street Poster" visual style of World Match: Puzzle Fighters.
+Full-body isolated 2D anime game character illustration matching the exact art style of 'images/references/style-ref-character-select.jpg' (vibrant pop-anime sports championship style, crisp dark ink outlines, bright glossy cel-shading, expressive joyful energetic face, dynamic 6.5-to-7 head athletic proportions).
 
-Style lock: crisp gallery off-white top half with bold diagonal royal-purple and golden-yellow ink brush strokes, sharp condensed bold typography, angled geometric UI cuts, and deep charcoal matte architectural stage frame for the puzzle board.
+Character: {CHARACTER_NAME} ({COUNTRY_NAME} representative, {GENDER}, {PROFESSION_PERSONALITY}). Wearing a stylish contemporary {COUNTRY_COLORS} national sports tracksuit jacket and matching track pants with crisp white stripes, a small {COUNTRY_FLAG} patch on the chest, athletic sneakers, and subtle {SIGNATURE_ACCESSORY_OR_PROP}. Dynamic confident standing pose from head to sneakers: {POSE_DESC} (e.g., cheerful fist-pump victory pose / confident arms-crossed grin).
 
-Exact vertical proportions from top to bottom:
-1. TOP STATUS HUD (~8% height): Crisp white-and-black angled editorial bar with {LEFT_FLAG} + "{LEFT_NAME}" + teal HP bar "{LEFT_HP}/100" + blue Shield badge "{LEFT_SHIELD}" on left; black-and-gold "ROUND {ROUND_NUM}" crest center; {RIGHT_FLAG} + "{RIGHT_NAME}" + coral-red HP bar "{RIGHT_HP}/100" on right.
-2. COMPACT CHARACTER BATTLE STRIP (~24% height — strictly 1/4 of screen height): Tight, energetic chest-up face-off between {LEFT_CHARACTER_DESC} on left and {RIGHT_CHARACTER_DESC} on right, against bright gallery-white backdrop with diagonal royal-purple and golden-yellow brush strokes and subtle {STAGE_LANDMARK_DESC} background elements.
-3. SLIM TURN STRIP (~4% height): Angled black-and-white ticker reading "YOUR TURN" | "{TIMER}s" | gold "{COMBO_TEXT}" badge.
-4. HERO PUZZLE STAGE (~52% height — undeniable centerpiece): Deep charcoal matte stage frame with purple/gold corner brackets and clean top label "STAGE {STAGE_NUM} · {STAGE_TITLE}". Inside is a 100% FULLY POPULATED 8 columns x 7 rows (56 cells) match-3 puzzle grid with ZERO empty cells. Tactile matte rounded-square tiles in strictly 5 fixed color-icon pairs: Red fist, Blue shield, Green heart-leaf, Yellow lightning, Purple 4-point star. Any special bomb (line bomb, area bomb, or color bomb with golden lock) MUST occupy strictly 1 single grid cell (1x1). Show a clean glowing highlight on one 3-tile match.
-5. COMPACT BOTTOM SKILL DOCK (~12% height): Dark charcoal dock with Purple "ENERGY {ENERGY}/30" bar and Yellow "FURY {FURY}/10" bar above two sharp angled buttons: "NORMAL SKILL · {SKILL_NAME} ({SKILL_COST})" and "ULTIMATE · {ULT_NAME} ({ULT_COST})".
-
-Crisp readable text, zero gibberish, no generic neon glassmorphism, no empty board slots.
+Create a PNG with a true transparent background (alpha 0 everywhere outside the character silhouette). NO podium, NO stadium background, NO text, NO checkerboard, NO drop shadow outside the character.
 ```
 
-### 템플릿 B — 대표 선수 포스터 (캐릭터 선택 / 상세 / 이벤트 배너)
+### 템플릿 2 — 캐릭터 선택용 스타디움 배경 (`1024 × 1536`, 캐릭터/텍스트 없음)
 
 ```text
-Original adult international puzzle tournament fighter poster for World Match: Puzzle Fighters, premium semi-realistic stylized anime game illustration matching the editorial street-poster aesthetic.
+Full-bleed vertical mobile game background illustration (1024x1536) matching the exact vibrant pop-anime World Championship arena aesthetic of 'images/references/style-ref-character-select.jpg'.
 
-Subject: {CHARACTER_NAME} from {COUNTRY}, {AGE_GROUP} {PROFESSION}, {PERSONALITY_EXPRESSION}. Fashionable contemporary streetwear mixed with {PROFESSION_OUTFIT_AND_PROPS}, fictional embroidered patches and accessories, elongated stylish anatomy, confident dynamic 3/4 or full-body pose, humorous personality with heroic presentation.
+Scene: Illuminated night World Championship stadium arena in {CITY_LANDMARK} (e.g., Tokyo Tower with glowing cherry blossoms / Seoul Namsan Tower & lanterns), vibrant neon magenta-pink, electric cyan, and golden stadium spotlights beaming down, cheering crowd silhouettes in the stands, shiny neon-pink and cyan stage floor with perspective lines. In the lower-center foreground, place THREE glowing circular stage podiums: one large glowing GOLD spotlight podium in the center with warm vertical light beams, and two slightly smaller glowing CYAN circular podiums on the left and right.
 
-Color identity: primary {PRIMARY_COLOR}, accent {ACCENT_COLOR}, crisp off-white editorial gallery background with bold diagonal graphic ink brush strokes, subtle original tournament emblem watermark, clean typography zones with bold condensed name "{CHARACTER_NAME}" and subtitle "{TITLE_OR_COUNTRY}". Studio lighting, crisp materials, clean readable silhouette. Original design, no existing franchise characters or logos.
+EMPTY STAGE ONLY: NO characters, NO people on the podiums, NO UI buttons, NO arrows, NO text, NO logos, NO banners with letters. Clean empty arena ready for Godot UI compositing.
 ```
 
-### 템플릿 C — 전투용 상반신 캐릭터 스프라이트 (Godot 씬 삽입용)
-
-`codex-image` 사용 시 `--transparent` 옵션을 함께 적용한다.
+### 템플릿 3 — 전투 화면 경기장 배경 (`1024 × 1536`, 보드/UI 없음)
 
 ```text
-Original semi-realistic stylized anime game character bust-to-waist battle sprite for World Match: Puzzle Fighters, matching the editorial streetwear illustration style.
-
-Character: {CHARACTER_NAME} ({COUNTRY}, {PROFESSION}), {OUTFIT_AND_PROPS}, {POSE_AND_EXPRESSION} (e.g., idle confident smirk / attacking dynamic swing / hit comedic shock / victory celebration). Crisp cel-assisted 3D semi-realistic shading, clean outer silhouette, vibrant {PRIMARY_COLOR} and {ACCENT_COLOR} palette, high readability at mobile scale.
-
-Isolated character only on a completely transparent background (alpha 0). No backdrop, no text, no brush strokes, no UI elements, no drop shadow outside the silhouette.
+Full-bleed vertical mobile game battle arena background (1024x1536) matching 'images/references/style-ref-battle.jpg'. Vibrant pop-anime World Championship stadium set in {CITY_LANDMARK}, dazzling magenta-pink and electric-cyan stadium lights, glowing spotlights, cheering crowd silhouettes, and colorful neon arena floor. NO characters, NO puzzle board, NO HUD, NO text.
 ```
 
-### 템플릿 D — 비전투 화면 (국가 선택 / 월드투어 / 결과 화면)
+### 템플릿 4 — 고광택 퍼즐 블록 심볼 아이콘 (`256 × 256`, 투명 배경 RGBA)
 
 ```text
-Full-bleed vertical mobile game UI screen (1024x1536 portrait, NO phone bezel) for World Match: Puzzle Fighters — {SCREEN_PURPOSE} (e.g., Country Selection / World Tour Map / Victory Screen).
-
-Strictly match the Editorial Street Poster design system: gallery off-white primary canvas (#F6F5F0), editorial charcoal ink panels (#15171E), diagonal royal-purple (#6D28D9) and championship-gold (#F59E0B) graphic brush strokes, angled geometric cards and buttons, condensed bold uppercase headers, generous breathing room, and high-contrast readable labels. No generic purple-blue startup gradients, no cluttered pills, no gibberish text.
+Single glossy 2D mobile match-3 puzzle gem icon matching the exact juicy pop-anime style of 'images/references/style-ref-battle.jpg': bold dark outline, rich saturated gradient, crisp white specular shine highlights, immediate silhouette readability at small mobile size.
+Icon subject: {GEM_SUBJECT} (e.g., vibrant pink glossy heart / golden-yellow 5-point star / electric-blue water drop / fresh green leaf / faceted purple diamond crystal / bright orange flame).
+True transparent background (alpha 0). Centered icon only, no grid box, no text.
 ```
 
 ---
 
 ## 5. 생성 후 필수 QA 체크리스트
 
-새 이미지를 채택하기 전에 아래 7항목을 확인한다. 하나라도 크게 어긋나면 해당 항목만 교정해 1회 재생성한다.
-
-1. **비율 준수**: 전투 화면에서 캐릭터 영역이 전체 높이의 **약 1/4(22~26%)**을 넘지 않는가?
-2. **스테이지 주인공**: 퍼즐 보드가 전체 높이의 **50% 이상**을 차지하며 시선을 압도하는가?
-3. **보드 무결성**: 보드가 **8열 × 7행(56칸)**으로 빈 칸 없이 100% 채워져 있는가?
-4. **블록 일관성**: 5종 블록 색-심볼(빨강 주먹 / 파랑 방패 / 초록 하트잎 / 노랑 번개 / 보라 별)이 정확하고, 특수 블록이 1×1 단일 칸 규격을 지키는가?
-5. **팔레트·형태 통일**: 화이트 여백 + 차콜 프레임 + 보라/골드 브러시 스트로크 + 사선 컷 UI 언어가 유지되는가?
-6. **텍스트 가독성**: 선수명, 수치, 스킬명, 스테이지명에 깨진 글자(gibberish)가 없는가?
-7. **독창성**: `style-reference.png`의 기존 캐릭터·로고·이름이 복제되지 않았는가?
-
----
-
-## 6. 금지 사항 (Don'ts)
-
-- 프레젠테이션 목적이 아닌 일반 시안에서 스마트폰 베젤·여백으로 세로 화면 높이를 낭비하지 않는다.
-- 캐릭터를 화면 30% 이상 크게 키워 퍼즐 보드가 작아지게 만들지 않는다.
-- 보드 내부에 검은 빈 칸(missing tile)이나 2칸 이상 차지하는 특수 블록을 두지 않는다.
-- 블록 5종의 색과 심볼을 임의로 바꾸거나 6번째 색을 섞지 않는다.
-- 글래스모피즘, 과도한 네온 글로우, 둥근 젤리형 캐주얼 UI, 지나친 SD/치비 비율로 이탈하지 않는다.
+1. **화풍 일관성**: `style-ref-character-select.jpg` / `style-ref-battle.jpg`의 밝은 2D 팝 애니메이션 셀 셰이딩과 굵은 잉크 외곽선이 유지되는가?
+2. **투명 배경 검증**: 캐릭터·아이콘 스프라이트가 실제 `RGBA` PNG이며 네 모서리 `alpha == 0`인가?
+3. **배경 클린도**: 스타디움 배경에 잘못 생성된 글자(gibberish)나 불필요한 캐릭터가 섞이지 않았는가?
+4. **국가 아이덴티티**: 트랙수트 컬러·국기 패치·도시 랜드마크가 해당 참가국과 자연스럽게 어울리는가?
+5. **가독성**: 모바일 세로 화면(`720 × 1280`)과 와이드 화면(`980 × 1280`) 모두에서 캐릭터·네임플레이트·버튼이 선명하게 읽히는가?

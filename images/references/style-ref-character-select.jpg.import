@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cs8bu6m5hjwkw"
-path="res://.godot/imported/spotlight_kr_duo.png-a1768bef865b1785e15078937cc64cdf.ctex"
+uid="uid://baa8g3ai423vg"
+path="res://.godot/imported/style-ref-character-select.jpg-c236d714c66e8743ec8ea251d58bb7ca.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://images/ui/country_select/spotlight_kr_duo.png"
-dest_files=["res://.godot/imported/spotlight_kr_duo.png-a1768bef865b1785e15078937cc64cdf.ctex"]
+source_file="res://images/references/style-ref-character-select.jpg"
+dest_files=["res://.godot/imported/style-ref-character-select.jpg-c236d714c66e8743ec8ea251d58bb7ca.ctex"]
 
 [params]
 

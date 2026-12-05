@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqfhcju8ewys3"
-path="res://.godot/imported/spotlight_seoul_bg.png-5ca8531e04bb2bd15ca9168e13a9e227.ctex"
+uid="uid://cb3eai8kot07y"
+path="res://.godot/imported/style-ref-battle.jpg-2996923b249384d5432b6dd0b634827d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://images/ui/country_select/spotlight_seoul_bg.png"
-dest_files=["res://.godot/imported/spotlight_seoul_bg.png-5ca8531e04bb2bd15ca9168e13a9e227.ctex"]
+source_file="res://images/references/style-ref-battle.jpg"
+dest_files=["res://.godot/imported/style-ref-battle.jpg-2996923b249384d5432b6dd0b634827d.ctex"]
 
 [params]
 
