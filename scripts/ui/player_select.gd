@@ -363,10 +363,10 @@ func _ordered_characters() -> Array:
 
 
 func _build_header() -> void:
-	# 상단 로고: PUZZLE SHOWDOWN
+	# 상단 로고: MATCH CLASH
 	var logo := Label.new()
 	_stage_root.add_child(logo)
-	logo.text = "PUZZLE SHOWDOWN"
+	logo.text = "MATCH CLASH"
 	logo.position = Vector2(130, 10)
 	logo.size = Vector2(460, 44)
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

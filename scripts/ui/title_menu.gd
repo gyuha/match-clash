@@ -1,5 +1,5 @@
 extends Control
-## 첫 메뉴 (타이틀 화면) — 공식 참고 이미지: images/references/style-ref-title.jpg
+## 첫 메뉴 (타이틀 화면, MATCH CLASH) — 공식 참고 이미지: images/references/style-ref-title.jpg
 ## 저장된 캐릭터가 없으면 [START GAME] / [OPTIONS],
 ## 저장된 진행 기록이 있으면 [CONTINUE · 이어 하기] / [NEW GAME] / [OPTIONS]를 표시한다.
 
@@ -10,6 +10,10 @@ const COL_GOLD_DEEP := Color("#EAB308")
 const COL_INK := Color("#23112B")
 const COL_INDIGO := Color("#1E1B4B")
 
+const BG_PATH := "res://assets/art/title/title_keyart_bg.png"
+const BG_FALLBACK_PATH := "res://images/ui/arena/title_keyart_bg.png"
+const LOGO_PATH := "res://assets/art/title/match_clash_logo.png"
+
 var _stage_root: Control
 var _options_overlay: Control
 var _bgm_btn: Button
@@ -18,29 +22,14 @@ var _fast_btn: Button
 var _btn_box: VBoxContainer
 
 
-## 상단 PUZZLE SHOWDOWN 로고 + 양옆 황금 월계관.
-class TitleLogoHeader extends Control:
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		# 노란 버스트 뒤판
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(w * 0.14, 18), Vector2(w * 0.86, 12),
-			Vector2(w * 0.90, h - 18), Vector2(w * 0.10, h - 12),
-		]), COL_GOLD)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(w * 0.16, 26), Vector2(w * 0.84, 20),
-			Vector2(w * 0.87, h - 26), Vector2(w * 0.13, h - 20),
-		]), COL_INK)
-		# 좌/우 황금 월계관
-		for side in [-1, 1]:
-			var bx := (w * 0.11) if side < 0 else (w * 0.89)
-			for i in 6:
-				var t := float(i) / 5.0
-				var ly := h * 0.82 - t * (h * 0.66)
-				var lx := bx + float(side) * (sin(t * PI) * 20.0)
-				draw_circle(Vector2(lx, ly), 11.0, COL_GOLD)
-				draw_arc(Vector2(lx, ly), 11.0, 0, TAU, 12, COL_INK, 2.5, true)
+## 기본 폰트에 굵게 + 기울임(skew)을 입힌 FontVariation (폰트 파일 없이 레퍼런스의 볼드 이탤릭 느낌).
+class SkewFont:
+	static func make(embolden: float = 0.9, skew: float = 0.32) -> FontVariation:
+		var f := FontVariation.new()
+		f.base_font = ThemeDB.fallback_font
+		f.variation_embolden = embolden
+		f.variation_transform = Transform2D(Vector2(1, 0), Vector2(skew, 1), Vector2.ZERO)
+		return f
 
 
 ## 글로시 라운드 필 메뉴 버튼 (골드 / 마젠타 / 시안).
@@ -50,6 +39,8 @@ class GlossyPillButton extends Button:
 	var press_color: Color = COL_GOLD_DEEP
 	var text_color: Color = COL_INK
 	var font_sz: int = 34
+	var sparks: bool = false  # 양옆 노란 스파크 라인 (START GAME)
+	var gear: bool = false  # 왼쪽 톱니 아이콘 (OPTIONS)
 	var _lbl: Label
 
 	func _ready() -> void:
@@ -66,16 +57,17 @@ class GlossyPillButton extends Button:
 		_lbl = Label.new()
 		add_child(_lbl)
 		_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_lbl.offset_left = 18.0
+		_lbl.offset_left = 18.0 + (44.0 if gear else 0.0)
 		_lbl.offset_right = -18.0
 		_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lbl.add_theme_font_override("font", SkewFont.make())
 		_lbl.add_theme_font_size_override("font_size", font_sz)
 		_lbl.add_theme_color_override("font_color", text_color)
 		if text_color == Color.WHITE:
 			_lbl.add_theme_color_override("font_outline_color", COL_INK)
-			_lbl.add_theme_constant_override("outline_size", 5)
+			_lbl.add_theme_constant_override("outline_size", 6)
 		_lbl.text = init
 
 		mouse_entered.connect(queue_redraw)
@@ -104,6 +96,42 @@ class GlossyPillButton extends Button:
 				Rect2(5, 5, w - 10, h - 10))
 		draw_style_box(EditorialUi.make_flat_style(Color(1, 1, 1, 0.36), Color.TRANSPARENT, 0, int(h * 0.25)),
 				Rect2(24, 11, w - 48, (h - 22) * 0.34))
+		if sparks:
+			_draw_sparks(w, h)
+		if gear:
+			_draw_gear(w, h)
+
+	## 버튼 좌/우 바깥에 방사형 스파크 3줄씩.
+	func _draw_sparks(w: float, h: float) -> void:
+		var cy := h * 0.5
+		for side in [-1, 1]:
+			var x0 := -14.0 if side < 0 else w + 14.0
+			for a in [-0.55, 0.0, 0.55]:
+				var dir := Vector2(float(side) * cos(a), sin(a))
+				var p0 := Vector2(x0, cy) + dir * 6.0
+				var p1 := Vector2(x0, cy) + dir * (34.0 if a == 0.0 else 28.0)
+				draw_line(p0, p1, COL_INK, 9.0, true)
+				draw_line(p0, p1, COL_GOLD, 5.0, true)
+
+	## 흰색 톱니 + 잉크 외곽선, 텍스트 왼쪽에 배치.
+	func _draw_gear(w: float, h: float) -> void:
+		var font := _lbl.get_theme_font("font")
+		var tw := font.get_string_size(_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_sz).x
+		var r := h * 0.27
+		var c := Vector2(w * 0.5 + 22.0 - tw * 0.5 - r - 12.0, h * 0.5)
+		var pts := PackedVector2Array()
+		for i in 8:
+			var a0 := TAU * float(i) / 8.0
+			var step := TAU / 8.0
+			for k in [[-0.22, 0.78], [-0.14, 1.0], [0.14, 1.0], [0.22, 0.78]]:
+				pts.append(c + Vector2.from_angle(a0 + step * k[0]) * r * k[1])
+		draw_colored_polygon(pts, COL_INK)
+		var inner := PackedVector2Array()
+		for p in pts:
+			inner.append(c + (p - c) * 0.84)
+		draw_colored_polygon(inner, Color.WHITE)
+		draw_circle(c, r * 0.36, COL_CYAN)
+		draw_arc(c, r * 0.36, 0, TAU, 20, COL_INK, 2.5, true)
 
 
 func _ready() -> void:
@@ -121,7 +149,9 @@ func _ready() -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.texture = EditorialUi.load_tex("res://images/ui/arena/title_keyart_bg.png")
+	bg.texture = EditorialUi.load_tex(BG_PATH)
+	if bg.texture == null:
+		bg.texture = EditorialUi.load_tex(BG_FALLBACK_PATH)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# 2) 가로 중앙 720px UI 스테이지
@@ -143,35 +173,41 @@ func _ready() -> void:
 
 
 func _build_logo() -> void:
-	var hdr := TitleLogoHeader.new()
-	_stage_root.add_child(hdr)
-	hdr.position = Vector2(20, 22)
-	hdr.size = Vector2(680, 198)
-	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var logo_tex := EditorialUi.load_tex(LOGO_PATH)
+	if logo_tex != null:
+		var logo := TextureRect.new()
+		_stage_root.add_child(logo)
+		logo.texture = logo_tex
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.position = Vector2(10, 14)
+		logo.size = Vector2(700, 260)
+		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return
 
-	var l1 := Label.new()
-	hdr.add_child(l1)
-	l1.text = "PUZZLE"
-	l1.position = Vector2(0, 22)
-	l1.size = Vector2(680, 74)
-	l1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l1.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l1.add_theme_font_size_override("font_size", 66)
-	l1.add_theme_color_override("font_color", Color.WHITE)
-	l1.add_theme_color_override("font_outline_color", COL_INK)
-	l1.add_theme_constant_override("outline_size", 12)
+	# 폴백: 텍스트로 그린 MATCH / CLASH (흰색 + 핑크, 굵은 기울임, 두꺼운 #23112B 외곽선)
+	var box := Control.new()
+	_stage_root.add_child(box)
+	box.position = Vector2(20, 22)
+	box.size = Vector2(680, 210)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_logo_word(box, "MATCH", Color.WHITE, 0.0, 96)
+	_add_logo_word(box, "CLASH", Color("#FF3B8D"), 88.0, 104)
 
-	var l2 := Label.new()
-	hdr.add_child(l2)
-	l2.text = "SHOWDOWN"
-	l2.position = Vector2(0, 96)
-	l2.size = Vector2(680, 82)
-	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l2.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l2.add_theme_font_size_override("font_size", 70)
-	l2.add_theme_color_override("font_color", Color("#FF3B8D"))
-	l2.add_theme_color_override("font_outline_color", COL_INK)
-	l2.add_theme_constant_override("outline_size", 12)
+
+func _add_logo_word(parent: Control, word: String, col: Color, y: float, sz: int) -> void:
+	var l := Label.new()
+	parent.add_child(l)
+	l.text = word
+	l.position = Vector2(0, y)
+	l.size = Vector2(680, 110)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", SkewFont.make(1.0, 0.34))
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", COL_INK)
+	l.add_theme_constant_override("outline_size", 22)
 
 
 func _build_menu_buttons() -> void:
@@ -221,7 +257,8 @@ func _build_menu_buttons() -> void:
 
 		var opt_btn := GlossyPillButton.new()
 		opt_btn.name = "OptionsButton"
-		opt_btn.text = "⚙  OPTIONS"
+		opt_btn.text = "OPTIONS"
+		opt_btn.gear = true
 		opt_btn.fill_color = COL_CYAN
 		opt_btn.hover_color = Color("#22D3EE")
 		opt_btn.press_color = Color("#0891B2")
@@ -235,7 +272,8 @@ func _build_menu_buttons() -> void:
 		var start_btn := GlossyPillButton.new()
 		start_btn.name = "StartGameButton"
 		start_btn.text = "START GAME"
-		start_btn.font_sz = 40
+		start_btn.font_sz = 48
+		start_btn.sparks = true
 		start_btn.custom_minimum_size = Vector2(0, 108)
 		start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_btn_box.add_child(start_btn)
@@ -245,7 +283,8 @@ func _build_menu_buttons() -> void:
 		_btn_box.add_child(opt_wrap)
 		var opt_btn := GlossyPillButton.new()
 		opt_btn.name = "OptionsButton"
-		opt_btn.text = "⚙  OPTIONS"
+		opt_btn.text = "OPTIONS"
+		opt_btn.gear = true
 		opt_btn.fill_color = COL_CYAN
 		opt_btn.hover_color = Color("#22D3EE")
 		opt_btn.press_color = Color("#0891B2")

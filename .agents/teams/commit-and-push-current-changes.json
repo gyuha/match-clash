@@ -64,11 +64,14 @@
       "instructions": "Turn the checklist in docs/06-development.md into automated Godot headless tests and run them, covering: no matches on the starting board, invalid swaps that restore the board, damage soft caps at 30/60, special-block combos, and turn locking. Also run AI-vs-AI seeded simulations and report the balance metrics (first-player win rate, match length, one-turn KO frequency)."
     },
     {
-      "name": "role",
+      "name": "visual-qa",
       "provider": "claude",
       "model": "claude-opus-5-5",
-      "folders": [],
-      "instructions": ""
+      "effort": "low",
+      "folders": [
+        "tools/visual_qa"
+      ],
+      "instructions": "Check that every screen matches the original design and write feedback on what differs. Keep a screenshot script in tools/visual_qa that runs Godot with a real renderer, not --headless, which cannot draw the screen. It should capture scenes/title_menu.tscn, player_select.tscn, world_tour.tscn and battle.tscn at the portrait size 720x1280 and the wide size 980x1280, including a battle state mid-cascade. Compare each capture side by side with the reference images: images/references/style-ref-title.jpg for the title screen, style-ref-character-select.jpg for player select, and style-ref-battle.jpg for battle. Also compare against the specs in docs/05-art-direction.md, docs/07-visual-style-guide.md and docs/09-title-and-nation-roster.md. Check these points: (1) layout zone proportions (player select: top ~14% / podium ~58% / nameplate and CTA ~28%; battle: HUD ~12% / arena ~23% / 8x7 board ~48% / turn and skills ~17%); (2) color tokens (magenta #E11D74-#EC4899, cyan #06B6D4-#0EA5E9, gold #FACC15-#F59E0B, indigo #1E1B4B-#312E81, board #1B162C, ink #23112B-#140B1F); (3) UI shape rules (glossy rounded pills, golden laurels, skewed bold italic type with dark outlines); (4) the required elements (PUZZLE SHOWDOWN logo, SELECT YOUR REPRESENTATIVE banner, gold, cyan and side podiums, pagination dots, START WORLD TOUR CTA, ally and enemy HP bars with VS, gold-bordered board, YOUR TURN banner, attack and defense skill buttons); (5) the asset QA checklist in section 5 of docs/07: RGBA sprites with alpha 0 in all four corners, no gibberish text in backgrounds, matching art style, and text, blocks and touch targets readable at both sizes. Write a Markdown report in tools/visual_qa/reports. For each screen, list every mismatch with the screenshot path, the reference and the spec line it breaks, the severity (blocker/major/minor), and a concrete fix. Assign each fix to the role that owns it: game for scenes, layout and UI scripts, art for image assets. Only report problems. Never edit scenes, scripts, data or assets yourself."
     }
   ]
 }
