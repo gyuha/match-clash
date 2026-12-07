@@ -30,6 +30,14 @@ static func load_tex(path: String) -> Texture2D:
 	return null
 
 
+## 파이터 전신 이미지: assets/art/fighters/<id>.png 우선, 없으면 images/ui/fighters/<id>.png.
+static func load_fighter_tex(id: String) -> Texture2D:
+	var tex := load_tex("res://assets/art/fighters/%s.png" % id)
+	if tex == null:
+		tex = load_tex("res://images/ui/fighters/%s.png" % id)
+	return tex
+
+
 ## 사선 컷이 들어간 딥 차콜 프레임 + 보라(좌)/골드(우) 코너 브래킷.
 class StageFrame extends Control:
 	var fill_color: Color = CHARCOAL_PANEL

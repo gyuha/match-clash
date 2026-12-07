@@ -382,7 +382,7 @@ func _build_main_poster() -> void:
 	_player_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_player_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_player_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_player_portrait.texture = EditorialUi.load_tex("res://images/ui/fighters/%s.png" % player_id)
+	_player_portrait.texture = EditorialUi.load_fighter_tex(player_id)
 
 	_opp_holder = Control.new()
 	_poster_root.add_child(_opp_holder)
@@ -719,7 +719,7 @@ func _select_stage_preview(stage_id: String, animate: bool) -> void:
 		_stage_title_label.text = String(st.name)
 		_diff_label.text = "DIFFICULTY: %s" % DIFF_LABELS.get(String(st.ai_difficulty), String(st.ai_difficulty).to_upper())
 
-		_opp_portrait.texture = EditorialUi.load_tex("res://images/ui/fighters/%s.png" % opp_id)
+		_opp_portrait.texture = EditorialUi.load_fighter_tex(opp_id)
 		_opp_flag.texture = EditorialUi.load_tex("res://images/flags/%s.png" % opp_country)
 		_opp_name_label.text = String(opp.get("name", "?"))
 

@@ -518,7 +518,7 @@ func _build_char_actor(arena: Control, i: int, w: float) -> void:
 	holder.size = Vector2(320.0, 284.0)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var tex := EditorialUi.load_tex("res://images/ui/fighters/%s.png" % String(ch.id))
+	var tex := EditorialUi.load_fighter_tex(String(ch.id))
 	if tex != null:
 		# 전신/3/4 투명 PNG의 상반신이 1/4 스트립 안에 시원하게 들어오도록 배치
 		var tr := TextureRect.new()

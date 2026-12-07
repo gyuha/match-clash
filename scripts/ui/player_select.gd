@@ -274,7 +274,7 @@ class PodiumActor extends Button:
 			return
 		visible = true
 		var id := String(ch.id)
-		var tex := EditorialUi.load_tex("res://images/ui/fighters/%s.png" % id)
+		var tex := EditorialUi.load_fighter_tex(id)
 		if tex != null:
 			_tex_rect.texture = tex
 			_tex_rect.visible = true
