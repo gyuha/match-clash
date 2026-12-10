@@ -15,6 +15,7 @@ const BG_FALLBACK_PATH := "res://images/ui/arena/title_keyart_bg.png"
 const LOGO_PATH := "res://assets/art/title/match_clash_logo.png"
 
 var _stage_root: Control
+var _bg_front: TextureRect
 var _options_overlay: Control
 var _bgm_btn: Button
 var _sfx_btn: Button
@@ -41,7 +42,9 @@ class GlossyPillButton extends Button:
 	var font_sz: int = 34
 	var sparks: bool = false  # 양옆 노란 스파크 라인 (START GAME)
 	var gear: bool = false  # 왼쪽 톱니 아이콘 (OPTIONS)
+	var fill_ratio: float = 0.0  # >0: 라벨 폭이 버튼 폭의 이 비율이 되도록 글자 크기를 맞춤 (font_sz가 상한)
 	var _lbl: Label
+	var _cur_sz: int = 0
 
 	func _ready() -> void:
 		flat = true
@@ -62,22 +65,43 @@ class GlossyPillButton extends Button:
 		_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_lbl.add_theme_font_override("font", SkewFont.make())
-		_lbl.add_theme_font_size_override("font_size", font_sz)
+		_lbl.add_theme_font_override("font", SkewFont.make(1.5, 0.34))
 		_lbl.add_theme_color_override("font_color", text_color)
-		if text_color == Color.WHITE:
-			_lbl.add_theme_color_override("font_outline_color", COL_INK)
-			_lbl.add_theme_constant_override("outline_size", 6)
+		# 어두운 글자: 같은 색 외곽선으로 한 번 더 굵게 + 살짝 드롭섀도. 흰 글자: 두꺼운 잉크 외곽선.
+		_lbl.add_theme_color_override("font_outline_color", COL_INK)
+		_lbl.add_theme_color_override("font_shadow_color", Color(COL_INK, 0.4))
+		_lbl.add_theme_constant_override("shadow_offset_x", 2)
+		_lbl.add_theme_constant_override("shadow_offset_y", 4)
 		_lbl.text = init
+		_apply_font_size(font_sz)
+		resized.connect(_fit_label)
 
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
 		button_down.connect(queue_redraw)
 		button_up.connect(queue_redraw)
 
+	func _apply_font_size(sz: int) -> void:
+		_cur_sz = sz
+		_lbl.add_theme_font_size_override("font_size", sz)
+		var ol := int(round(sz * (0.16 if text_color == Color.WHITE else 0.09)))
+		_lbl.add_theme_constant_override("outline_size", ol)
+
+	func _fit_label() -> void:
+		if fill_ratio <= 0.0 or _lbl == null or _lbl.text.is_empty():
+			return
+		var font := _lbl.get_theme_font("font")
+		var tw := font.get_string_size(_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_sz).x
+		if tw <= 0.0:
+			return
+		var sz := int(float(font_sz) * (size.x * fill_ratio) / tw)
+		_apply_font_size(clampi(sz, 12, font_sz))
+		queue_redraw()
+
 	func set_pill_text(v: String) -> void:
 		if _lbl:
 			_lbl.text = v
+			_fit_label()
 		else:
 			text = v
 
@@ -101,22 +125,30 @@ class GlossyPillButton extends Button:
 		if gear:
 			_draw_gear(w, h)
 
-	## 버튼 좌/우 바깥에 방사형 스파크 3줄씩.
+	## 버튼 좌/우 바깥에 방사형 스파크 3줄씩 (끝이 뾰족한 굵은 노란 쐐기 + 잉크 외곽선).
 	func _draw_sparks(w: float, h: float) -> void:
 		var cy := h * 0.5
 		for side in [-1, 1]:
-			var x0 := -14.0 if side < 0 else w + 14.0
-			for a in [-0.55, 0.0, 0.55]:
+			var x0 := -10.0 if side < 0 else w + 10.0
+			for a in [-0.62, 0.0, 0.62]:
 				var dir := Vector2(float(side) * cos(a), sin(a))
-				var p0 := Vector2(x0, cy) + dir * 6.0
-				var p1 := Vector2(x0, cy) + dir * (34.0 if a == 0.0 else 28.0)
-				draw_line(p0, p1, COL_INK, 9.0, true)
-				draw_line(p0, p1, COL_GOLD, 5.0, true)
+				var perp := Vector2(-dir.y, dir.x)
+				var len := 50.0 if a == 0.0 else 42.0
+				var base := Vector2(x0, cy) + dir * 6.0
+				var tip := base + dir * len
+				for pass_i in 2:
+					var grow := 3.5 if pass_i == 0 else 0.0
+					var pts := PackedVector2Array([
+						base + perp * (7.5 + grow) - dir * grow,
+						tip + dir * grow,
+						base - perp * (7.5 + grow) - dir * grow,
+					])
+					draw_colored_polygon(pts, COL_INK if pass_i == 0 else COL_GOLD)
 
 	## 흰색 톱니 + 잉크 외곽선, 텍스트 왼쪽에 배치.
 	func _draw_gear(w: float, h: float) -> void:
 		var font := _lbl.get_theme_font("font")
-		var tw := font.get_string_size(_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_sz).x
+		var tw := font.get_string_size(_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _cur_sz).x
 		var r := h * 0.27
 		var c := Vector2(w * 0.5 + 22.0 - tw * 0.5 - r - 12.0, h * 0.5)
 		var pts := PackedVector2Array()
@@ -144,15 +176,41 @@ func _ready() -> void:
 	bg_col.color = COL_INDIGO
 	bg_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	var bg_tex := EditorialUi.load_tex(BG_PATH)
+	if bg_tex == null:
+		bg_tex = EditorialUi.load_tex(BG_FALLBACK_PATH)
+
+	# 뒷판: 키아트 좌/우 가장자리 평균색으로 만든 세로 그라데이션 (가로로 넓은 화면의 좌우 여백용.
+	# 같은 그림을 cover로 깔면 얼굴이 이중으로 겹쳐 보이므로 쓰지 않는다)
 	var bg := TextureRect.new()
 	add_child(bg)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.texture = EditorialUi.load_tex(BG_PATH)
-	if bg.texture == null:
-		bg.texture = EditorialUi.load_tex(BG_FALLBACK_PATH)
+	bg.texture = _edge_gradient_tex(bg_tex)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# 앞판: 세로 전체가 보이도록 높이에 맞춘 키아트 (상단/하단 밴드가 UI와 항상 정렬됨).
+	# 화면이 키아트보다 넓을 때만 contain, 같거나 더 좁으면 cover. 좌우 가장자리는 뒷판으로 페더링.
+	_bg_front = TextureRect.new()
+	add_child(_bg_front)
+	_bg_front.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_bg_front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bg_front.texture = bg_tex
+	_bg_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform float feather = 0.05;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	c.a *= smoothstep(0.0, feather, UV.x) * smoothstep(0.0, feather, 1.0 - UV.x);
+	COLOR = c;
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	_bg_front.material = mat
+	resized.connect(_update_bg_fit)
+	_update_bg_fit()
 
 	# 2) 가로 중앙 720px UI 스테이지
 	_stage_root = Control.new()
@@ -172,6 +230,42 @@ func _ready() -> void:
 	GameState.notify_scene("title_menu")
 
 
+## 2x64 텍스처: 왼쪽 열 = 키아트 왼쪽 가장자리 띠의 세로 평균색, 오른쪽 열 = 오른쪽 가장자리.
+func _edge_gradient_tex(tex: Texture2D) -> Texture2D:
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img == null or img.is_empty():
+		return null
+	if img.is_compressed():
+		img.decompress()
+	var iw := img.get_width()
+	var ih := img.get_height()
+	var strip := maxi(8, iw / 25)
+	var out := Image.create(2, 8, false, Image.FORMAT_RGBA8)
+	for side in 2:
+		var x0 := 0 if side == 0 else iw - strip
+		var col_img := img.get_region(Rect2i(x0, 0, strip, ih))
+		var mean := col_img.duplicate() as Image
+		mean.resize(1, 1, Image.INTERPOLATE_LANCZOS)
+		col_img.resize(1, 8, Image.INTERPOLATE_LANCZOS)
+		for y in 8:
+			# 세로 8단계로 뭉갠 뒤 평균색과 섞어 채도 튐을 줄인다
+			out.set_pixel(side, y, Color(col_img.get_pixel(0, y).lerp(mean.get_pixel(0, 0), 0.5), 1.0))
+	return ImageTexture.create_from_image(out)
+
+
+## 키아트 비율보다 가로로 넓은 화면이면 높이에 맞춰(contain) 상/하단 밴드를 보존, 아니면 cover.
+func _update_bg_fit() -> void:
+	if _bg_front == null or _bg_front.texture == null:
+		return
+	var tex_size := _bg_front.texture.get_size()
+	var wide := size.y > 0.0 and (size.x / size.y) > (tex_size.x / tex_size.y) + 0.001
+	_bg_front.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if wide \
+			else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	(_bg_front.material as ShaderMaterial).set_shader_parameter("feather", 0.05 if wide else 0.0)
+
+
 func _build_logo() -> void:
 	var logo_tex := EditorialUi.load_tex(LOGO_PATH)
 	if logo_tex != null:
@@ -180,8 +274,15 @@ func _build_logo() -> void:
 		logo.texture = logo_tex
 		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		logo.position = Vector2(10, 14)
-		logo.size = Vector2(700, 260)
+		# 세로 비율 앵커: 키아트 상단 고요 밴드(~18%) 안에 로고가 머물도록 화면 높이 기준으로 배치
+		logo.anchor_top = 0.012
+		logo.anchor_bottom = 0.185
+		logo.anchor_left = 0.0
+		logo.anchor_right = 1.0
+		logo.offset_left = 10.0
+		logo.offset_right = -10.0
+		logo.offset_top = 0.0
+		logo.offset_bottom = 0.0
 		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return
 
@@ -216,12 +317,13 @@ func _build_menu_buttons() -> void:
 
 	_btn_box = VBoxContainer.new()
 	_stage_root.add_child(_btn_box)
-	_btn_box.anchor_top = 1.0
-	_btn_box.anchor_bottom = 1.0
+	# 키아트 하단 무(無)얼굴 밴드(~20%) 안에 머물도록 화면 높이 기준으로 배치
+	_btn_box.anchor_top = 0.805
+	_btn_box.anchor_bottom = 0.985
 	_btn_box.offset_left = 74.0
-	_btn_box.offset_top = -278.0
+	_btn_box.offset_top = 0.0
 	_btn_box.offset_right = 646.0
-	_btn_box.offset_bottom = -28.0
+	_btn_box.offset_bottom = 0.0
 	_btn_box.alignment = BoxContainer.ALIGNMENT_END
 	_btn_box.add_theme_constant_override("separation", 14)
 
@@ -232,7 +334,8 @@ func _build_menu_buttons() -> void:
 		var cont := GlossyPillButton.new()
 		cont.name = "ContinueButton"
 		cont.text = "이어 하기  ·  %s (%d/%d)" % [String(ch.get("name", "")), cleared_cnt, total_cnt]
-		cont.font_sz = 28
+		cont.font_sz = 36
+		cont.fill_ratio = 0.8
 		cont.custom_minimum_size = Vector2(0, 92)
 		cont.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_btn_box.add_child(cont)
@@ -249,7 +352,8 @@ func _build_menu_buttons() -> void:
 		new_btn.hover_color = Color("#F43F8E")
 		new_btn.press_color = Color("#BE185D")
 		new_btn.text_color = Color.WHITE
-		new_btn.font_sz = 24
+		new_btn.font_sz = 34
+		new_btn.fill_ratio = 0.7
 		new_btn.custom_minimum_size = Vector2(0, 72)
 		new_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(new_btn)
@@ -263,7 +367,8 @@ func _build_menu_buttons() -> void:
 		opt_btn.hover_color = Color("#22D3EE")
 		opt_btn.press_color = Color("#0891B2")
 		opt_btn.text_color = Color.WHITE
-		opt_btn.font_sz = 24
+		opt_btn.font_sz = 34
+		opt_btn.fill_ratio = 0.5
 		opt_btn.custom_minimum_size = Vector2(0, 72)
 		opt_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(opt_btn)
@@ -272,7 +377,8 @@ func _build_menu_buttons() -> void:
 		var start_btn := GlossyPillButton.new()
 		start_btn.name = "StartGameButton"
 		start_btn.text = "START GAME"
-		start_btn.font_sz = 48
+		start_btn.font_sz = 96
+		start_btn.fill_ratio = 0.70
 		start_btn.sparks = true
 		start_btn.custom_minimum_size = Vector2(0, 108)
 		start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -289,7 +395,8 @@ func _build_menu_buttons() -> void:
 		opt_btn.hover_color = Color("#22D3EE")
 		opt_btn.press_color = Color("#0891B2")
 		opt_btn.text_color = Color.WHITE
-		opt_btn.font_sz = 26
+		opt_btn.font_sz = 44
+		opt_btn.fill_ratio = 0.46
 		opt_btn.custom_minimum_size = Vector2(360, 74)
 		opt_wrap.add_child(opt_btn)
 		opt_btn.pressed.connect(_open_options)

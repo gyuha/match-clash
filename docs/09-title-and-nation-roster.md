@@ -10,7 +10,7 @@
 ### 화면 흐름
 ```mermaid
 flowchart TD
-  T[타이틀 화면 · PUZZLE SHOWDOWN] -->|저장 데이터 없음| S[START GAME → 대표 선수 선택]
+  T[타이틀 화면 · MATCH CLASH] -->|저장 데이터 없음| S[START GAME → 대표 선수 선택]
   T -->|저장 데이터 있음| C[CONTINUE · 이어 하기 → 월드투어]
   T -->|저장 데이터 있음| N[NEW GAME · 새로 시작 → 대표 선수 선택]
   T --> O[⚙ OPTIONS · 설정 모달]
